@@ -494,6 +494,10 @@ elif page=="Publishing & Analytics":
         m2.metric("Views",f'{totals.get("views",0):,.0f}')
         m3.metric("Engagement rate",str(totals["engagement_rate_pct"])+"%")
         m4.metric("Followers gained",f'{totals.get("followers_gained",0):,.0f}')
+        m5,m6,m7=st.columns(3)
+        m5.metric("Shares",f'{totals.get("shares",0):,.0f}')
+        m6.metric("Avg watch time",str(totals.get("avg_watch_seconds") or "—")+" sec")
+        m7.metric("Avg retention",str(totals.get("avg_retention_pct") or "—")+"%")
         st.markdown("**Top posts by views/reach**")
         st.dataframe(data["top_posts"],use_container_width=True,hide_index=True)
         if st.button("Ask AI Council to learn from these results",use_container_width=True):
