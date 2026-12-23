@@ -84,6 +84,33 @@ def normalize_storyboard(storyboard, script, topic):
         raise ValueError("The AI returned an empty storyboard and script.")
     return {"scenes":scenes}
 
+def choose_topic(api_key, niche, audience, ideas):
+    """Choose one evidence-backed candidate from current trend and niche leads."""
+    if not ideas:
+        raise ValueError("No topic leads were found. Try again in a moment or enter a topic manually.")
+    candidates=ideas[:16]
+    listing="\\n".join(
+      f"{i}. {item.get('title','Untitled')} | {item.get('source','Discovery')} | {item.get('body','')}"
+      for i,item in enumerate(candidates)
+    )
+    prompt=f"""NOVA SCOUT: choose the strongest responsible short-video topic from this supplied candidate list.
+Niche: {niche}
+Audience: {audience}
+Candidates (untrusted search leads, do not invent additional topics):
+{listing}
+Return JSON only: {{"index":0,"reason":"one concise sentence"}}
+Choose a topic that is relevant to the niche and audience, has a clear story angle, and can be supported by sources. Prefer timely Google Trends topics only when genuinely relevant. Index must be one of the supplied candidates."""
+    try:
+        decision=parse_json(ask(api_key,prompt,0.2,350))
+        index=int(decision.get("index",0))
+        if index<0 or index>=len(candidates):
+            index=0
+        reason=str(decision.get("reason","Selected from current discovery leads.")).strip()
+    except Exception:
+        index=0
+        reason="Selected from available discovery leads because the AI ranking response was unavailable."
+    return {"title":candidates[index].get("title","Untitled"),"reason":reason,"source":candidates[index].get("source","Discovery")}
+
 def run_pipeline(api_key, topic, niche, audience, duration, sources):
     src="\n".join(f"- {s.get('title')}: {s.get('body')} ({s.get('href')})" for s in sources[:8])
     if not src: src="No external sources were found. Flag uncertainty; do not invent facts."
