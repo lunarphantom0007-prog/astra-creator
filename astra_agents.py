@@ -1,7 +1,7 @@
 """ASTRA multi-stage specialist workflow powered by Gemini Flash."""
-import json, re, requests
+import json, re, requests, os
 
-MODEL = "gemini-2.5-flash"
+MODEL = os.getenv("ASTRA_GEMINI_MODEL", "gemini-3.5-flash-lite")
 ROLES = [
 ("NOVA SCOUT","Research and source discovery"),
 ("ECHO WATCH","Audience questions and hook patterns"),
