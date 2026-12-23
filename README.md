@@ -1,34 +1,35 @@
 # ASTRA Creator Studio
 
-ASTRA is a Hindi-first short-form content production workspace.
+A free-first Hindi short-form content workflow for research, story development, narration, storyboard planning, video assembly and publishing preparation.
 
-## Current MVP
+## Implemented in this build
 
-- A dashboard with a 12-role specialist roster and a central COMMANDER review gate.
-- Optional Hindi script drafting with Google's Gemini API (bring your own API key; free-tier quotas and availability are controlled by Google).
-- A manual script editor and approval checkbox.
-- Hindi text-to-speech using gTTS.
-- A simple 9:16 text-scene MP4 exporter.
-- A publishing desk checklist.
+- 12 named specialist roles coordinated through a sequential Gemini prompt pipeline.
+- Public-web discovery via DuckDuckGo search with a Wikipedia API fallback.
+- Research brief, audience insight, angle selection and Hindi narration.
+- JSON storyboard with per-scene visual search terms.
+- QA report and COMMANDER approval gate.
+- Wikimedia Commons image discovery with source-page/license metadata.
+- Hindi gTTS voiceover and 1080×1920 MP4 export.
+- Platform captions, hashtags and analytics measurement plan.
 
-## Important limitations
+## Free-tier requirements
 
-This is an early MVP, not yet a fully autonomous multi-agent system. The specialist names currently define workflow roles in the interface; independent agent execution, live trend research, fact-checking integrations, generated cinematic visuals, social account connections, automatic publishing and analytics ingestion are not implemented yet.
+The app itself is open-source. To run AI agent calls, provide a Google Gemini API key in the sidebar. Google controls free-tier eligibility, rate limits, model availability and quotas. Public search, Wikimedia Commons and gTTS are external services and may be rate-limited or unavailable. There is no promise of unlimited free usage.
 
-The video exporter creates a simple text-card reel with Hindi narration. It does not generate cinematic AI footage or original AI images. Free services can have quotas, rate limits, regional restrictions or change their terms.
+## Deploy
 
-## Run locally
+1. Open Streamlit Community Cloud and sign in with GitHub.
+2. Create an app from this repository, branch `main`, main file `app.py`.
+3. Deploy. No secrets are needed to load the dashboard; add your Gemini key in the app sidebar to run AI stages.
+
+## Honest limitations
+
+This is an orchestrated workflow using one Gemini model for different specialist roles, not 12 separately trained models or autonomous background agents. Research snippets are leads and do not constitute independent fact verification. Image results are discovered from Wikimedia Commons; check the source page and license before use. The video uses still images/text cards plus Hindi TTS, not generated cinematic footage. Direct Instagram, Facebook and YouTube publishing is not connected; upload manually after approval.
+
+## Local run
 
 ```bash
 pip install -r requirements.txt
 streamlit run app.py
 ```
-
-## Deploy on Streamlit Community Cloud
-
-1. Sign in to Streamlit Community Cloud with GitHub.
-2. Create a new app and select this repository.
-3. Set the main file path to `app.py`.
-4. Deploy.
-
-No API key is required to open the dashboard. A Gemini API key is optional for AI-assisted script drafting.
