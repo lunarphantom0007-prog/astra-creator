@@ -64,7 +64,7 @@ with st.sidebar:
     st.divider()
     st.markdown("**AI connection**")
     key=st.text_input("Gemini API key",type="password",value=st.session_state.api_key,
-      help="Stored only in this browser session. Use Google's free-tier key if available.")
+      help="Held only for this active app session and not written to disk. Use a free-tier key if your Google AI Studio project is eligible.")
     if key: st.session_state.api_key=key
     st.caption("No paid API is called by ASTRA. Free provider quotas and availability apply.")
     st.divider()
