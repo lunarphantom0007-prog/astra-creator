@@ -12,16 +12,15 @@ A free-first Hindi short-form content workflow for research, story development, 
 - Wikimedia Commons image discovery with source-page/license metadata.
 - Hindi gTTS voiceover and 1080×1920 MP4 export.
 - Platform captions, hashtags and analytics measurement plan.
+- Downloadable ZIP production pack with script, storyboard, research, QA, captions and sources.
 
 ## Free-tier requirements
 
 The app itself is open-source. To run AI agent calls, provide a Google Gemini API key in the sidebar. Google controls free-tier eligibility, rate limits, model availability and quotas. Public search, Wikimedia Commons and gTTS are external services and may be rate-limited or unavailable. There is no promise of unlimited free usage.
 
-## Deploy
+## Deploy free on Streamlit Community Cloud
 
-1. Open Streamlit Community Cloud and sign in with GitHub.
-2. Create an app from this repository, branch `main`, main file `app.py`.
-3. Deploy. No secrets are needed to load the dashboard; add your Gemini key in the app sidebar to run AI stages.
+[Deploy ASTRA](https://share.streamlit.io/deploy?repository=lunarphantom0007-prog%2Fastra-creator&branch=main&mainModule=app.py) — sign in with GitHub, confirm `main` and `app.py`, then deploy. The dashboard loads without an API key. Add `GEMINI_API_KEY` in Streamlit app secrets or enter a Gemini API key in the sidebar to run the AI stages. Streamlit Community Cloud controls availability, sleep and resource limits.
 
 ## Honest limitations
 
