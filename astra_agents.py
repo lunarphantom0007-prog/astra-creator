@@ -155,9 +155,13 @@ Return sections: DECISION (APPROVE or REVISE), REASONS, REQUIRED CHANGES, FINAL 
 Title and angle: {strategy}
 Script: {script}
 Provide YouTube Shorts title/description, Instagram caption, Facebook caption, 8-12 relevant hashtags, thumbnail text and a pre-upload checklist. Never say it is published.""",0.5,900)
+    social_strategy=stage(f"""SOCIAL GROWTH DIRECTOR: build a practical organic social-media operating plan for this original reel and channel.
+Topic: {topic}; niche: {niche}; audience: {audience}; angle: {strategy}
+Script: {script}
+Create: (1) platform-specific packaging for YouTube Shorts, Instagram Reels and Facebook Reels, (2) a 7-day follow-up content calendar with distinct ideas, not duplicate spam, (3) community comment/reply prompts, (4) ethical share/save/follow CTA, (5) A/B test for the next upload, (6) a simple daily review checklist. Do not claim live account access, private audience analytics, guaranteed reach, or exact best posting times without account data. Clearly label hypotheses.""",0.45,1200)
     analytics=stage(f"""ORBIT ANALYST: create a post-upload measurement plan for this reel.
 Topic: {topic}; audience: {audience}; angle: {strategy}
 List metrics to record at 24h and 7d, how to interpret retention, shares, saves, comments and follows, and one next-video experiment. Do not invent results.""",0.25,600)
     return {"research":research,"audience":audience_notes,"strategy":strategy,"script":script,
       "storyboard":storyboard,"voice":voice,"qa":qa,"commander":commander,
-      "launch":launch,"analytics":analytics}
+      "launch":launch,"social_strategy":social_strategy,"analytics":analytics}
