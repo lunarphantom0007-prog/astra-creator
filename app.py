@@ -23,7 +23,7 @@ div[data-testid="stMetric"]{background:#111a29;border:1px solid #2a3a51;padding:
 def init():
     defaults={"pipeline":None,"topic":"","niche":"Indian mythology","audience":"Indian audience, 35+",
       "script":"","storyboard":{"scenes":[]},"images":[],"video":None,"sources":[],"research_query":"",
-      "commander_approved":False,"api_key":""}
+      "commander_approved":False,"api_key":os.getenv("GEMINI_API_KEY", ""),"page":"Command Center"}
     for k,v in defaults.items():
         if k not in st.session_state: st.session_state[k]=v
 init()
@@ -31,7 +31,7 @@ init()
 with st.sidebar:
     st.markdown("# ✦ ASTRA")
     st.caption("CREATOR STUDIO  /  EARLY ACCESS")
-    page=st.radio("WORKSPACE",["Command Center","Discover Ideas","Production Pipeline","Video Studio","Publishing & Analytics","Agent Network"])
+    page=st.radio("WORKSPACE",["Command Center","Discover Ideas","Production Pipeline","Video Studio","Publishing & Analytics","Agent Network"],key="page")
     st.divider()
     st.markdown("**AI connection**")
     key=st.text_input("Gemini API key",type="password",value=st.session_state.api_key,
