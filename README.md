@@ -5,7 +5,7 @@ A free-first Hindi short-form content workflow for research, story development, 
 ## Implemented in this build
 
 - 12 named specialist roles coordinated through a sequential Gemini prompt pipeline.
-- Public-web discovery via DuckDuckGo search with a Wikipedia API fallback.
+- Live Google Trends India RSS discovery plus niche-specific DuckDuckGo search with a Wikipedia API fallback.
 - Research brief, audience insight, angle selection and Hindi narration.
 - JSON storyboard with per-scene visual search terms.
 - QA report and COMMANDER approval gate.
@@ -13,7 +13,7 @@ A free-first Hindi short-form content workflow for research, story development, 
 - One-click Quick Start: auto-select scene visuals, create Hindi gTTS voiceover and render a 1080×1920 MP4.
 - Platform captions, hashtags and analytics measurement plan.
 - Downloadable ZIP production pack with script, storyboard, research, QA, captions, sources and rendered MP4 when available.
-- Defensive storyboard parsing/normalization and tested scene-to-audio timing allocation.
+- Defensive storyboard parsing/normalization, tested scene-to-audio timing allocation and tested Google Trends RSS parsing.
 
 ## Free-tier requirements
 
