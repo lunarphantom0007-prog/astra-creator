@@ -6,6 +6,7 @@ from astra_agents import run_pipeline, ROLES, choose_topic, ask
 from research_engine import search_web, trend_ideas
 from media_engine import find_images, make_reel, build_srt_captions, make_thumbnail, make_voiceover_mp3, audio_duration_seconds
 from production_checks import validate_production
+from storyboard_sync import sync_storyboard_narration
 
 st.set_page_config(page_title="ASTRA Creator Studio",page_icon="✦",layout="wide")
 st.markdown("""
@@ -248,6 +249,7 @@ elif page=="Production Pipeline":
             previous_script=st.session_state.script
             st.session_state.script=st.text_area("Edit final narration",st.session_state.script,height=360)
             if st.session_state.script != previous_script:
+                st.session_state.storyboard=sync_storyboard_narration(st.session_state.storyboard,st.session_state.script)
                 st.session_state.video=None; st.session_state.voiceover_audio=None; st.session_state.voiceover_duration=None; st.session_state.production_pack=None
             # Keep the Video Studio editor synchronized when the user switches pages.
             st.session_state.video_script_edit=st.session_state.script
@@ -285,6 +287,7 @@ elif page=="Video Studio":
         edited_video_script=st.session_state.get("video_script_edit",st.session_state.script)
         if edited_video_script != st.session_state.script:
             st.session_state.script=edited_video_script
+            st.session_state.storyboard=sync_storyboard_narration(st.session_state.storyboard,edited_video_script)
             st.session_state.video=None; st.session_state.voiceover_audio=None; st.session_state.voiceover_duration=None; st.session_state.production_pack=None
         scenes=st.session_state.storyboard.get("scenes",[])
         if scenes:
