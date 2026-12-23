@@ -151,7 +151,7 @@ elif page=="Discover Ideas":
             st.caption(item["href"])
             if st.button("Use this topic",key=f"idea_{i}"):
                 st.session_state.topic=item["title"]; st.session_state.niche=niche; st.session_state.page="Command Center"; st.rerun()
-    st.caption("Search results are discovery leads, not verified facts or a live trend-ranking feed.")
+    st.caption("Google Trends entries are current India search signals with approximate traffic buckets, not exact search counts. Niche web results are research leads, not verified facts or guaranteed viral rankings.")
 
 elif page=="Production Pipeline":
     st.markdown('<div class="eyebrow">SPECIALIST AGENT EXECUTION</div>',unsafe_allow_html=True)
