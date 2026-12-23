@@ -18,6 +18,7 @@ A free-first Hindi short-form content workflow for research, story development, 
 - Downloadable ZIP production pack with script, storyboard, research, QA, captions, sources, Hindi voiceover MP3, selected Commons scene images when available, rendered MP4 and cover thumbnail.
 - Deterministic pre-export checks for narration length, storyboard completeness/alignment, source links, scene visuals, image-license metadata, COMMANDER approval and rendered output. Results are included in the ZIP.
 - Editing narration in either the Pipeline or Video Studio automatically redistributes the new text across the existing scene cards while preserving each scene's visual and motion prompts.
+- Reference Reel Lab: upload an MP4/MOV/WebM clip or provide a publicly accessible video URL; Gemini analyzes hook structure, editing rhythm, captions, audio mood, storyteller delivery, visual language and retention devices, then applies a high-level original style blueprint to the next pipeline run.
 - Defensive storyboard parsing/normalization, tested scene-to-audio timing allocation and tested Google Trends RSS parsing.
 
 ## Free-tier requirements
@@ -30,7 +31,7 @@ The app itself is open-source. To run AI agent calls, provide a Google Gemini AP
 
 ## Honest limitations
 
-This is an orchestrated workflow using one Gemini model for 10 sequential text stages, not 12 separately trained models or autonomous background agents. Pixel Maker and Cutmaster are local visual-planning and media-assembly operations, not separate Gemini calls. Research snippets are leads and do not constitute independent fact verification. Image results are discovered from Wikimedia Commons; check the source page and license before use. The video uses still images/text cards plus Hindi TTS and subtle Ken Burns camera motion; it is not generated cinematic footage or true character animation. Direct Instagram, Facebook and YouTube publishing is not connected; upload manually after approval.
+This is an orchestrated workflow using one Gemini model for 10 sequential text stages, not 12 separately trained models or autonomous background agents. Pixel Maker and Cutmaster are local visual-planning and media-assembly operations, not separate Gemini calls. Research snippets are leads and do not constitute independent fact verification. Image results are discovered from Wikimedia Commons; check the source page and license before use. The video uses still images/text cards plus Hindi TTS and subtle Ken Burns camera motion; it is not generated cinematic footage or true character animation. Reference Reel Lab analyzes public/uploaded reference clips but does not download private or login-gated content, clone a creator's voice, or reuse copyrighted music. Use licensed or original audio. Direct Instagram, Facebook and YouTube publishing is not connected; upload manually after approval.
 
 ## Local run
 
