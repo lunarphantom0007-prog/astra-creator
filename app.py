@@ -109,6 +109,7 @@ if page=="Command Center":
                         st.session_state.storyboard=result["storyboard"]
                         st.session_state.commander_approved=False
                         st.session_state.video=None
+                        st.session_state.images_by_scene={}
                         assets=[]
                         for scene in result["storyboard"].get("scenes",[]):
                             matches=find_images(scene.get("visual_query",topic),1)
@@ -174,6 +175,7 @@ elif page=="Production Pipeline":
                     st.session_state.pipeline=result; st.session_state.sources=sources
                     st.session_state.script=result["script"]; st.session_state.video_script_edit=result["script"]; st.session_state.storyboard=result["storyboard"]
                     st.session_state.commander_approved=False; st.session_state.video=None
+                    st.session_state.images=[]; st.session_state.images_by_scene={}
                 st.success("Agent workflow completed. Review each stage below.")
             except Exception as e: st.error(str(e))
     p=st.session_state.pipeline
