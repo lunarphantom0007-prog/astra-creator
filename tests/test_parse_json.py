@@ -33,6 +33,7 @@ class StoryboardTests(unittest.TestCase):
         )
         self.assertEqual(len(result["scenes"]), 1)
         self.assertEqual(result["scenes"][0]["visual_query"], "Indian history")
+        self.assertEqual(result["scenes"][0]["motion_prompt"], "")
 
     def test_falls_back_to_script_when_scenes_are_invalid(self):
         result = normalize_storyboard({"scenes": [None]}, "Pehla vakya. Doosra vakya.", "History")
