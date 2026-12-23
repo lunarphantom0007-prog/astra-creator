@@ -125,6 +125,7 @@ if page=="Command Center":
                         st.session_state.storyboard=result["storyboard"]
                         st.session_state.commander_approved=False
                         st.session_state.video=None
+                        st.session_state.thumbnail=None
                         st.session_state.images_by_scene={}
                         assets=[]
                         for scene in result["storyboard"].get("scenes",[]):
