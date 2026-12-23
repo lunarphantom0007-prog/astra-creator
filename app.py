@@ -1,5 +1,7 @@
 import streamlit as st
 import json, os, re, io, zipfile
+from urllib.parse import urlparse
+import requests
 from astra_agents import run_pipeline, ROLES, choose_topic
 from research_engine import search_web, trend_ideas
 from media_engine import find_images, make_reel, build_srt_captions, make_thumbnail
@@ -65,10 +67,29 @@ def make_project_bundle():
         files['finished_reel.mp4']=st.session_state.video
     if st.session_state.thumbnail:
         files['thumbnail.jpg']=st.session_state.thumbnail
+    files["README.txt"]="ASTRA production pack\\n\\nReview hindi_script.txt and storyboard.json. Use animation_prompts.txt with your chosen image/video provider. captions.srt timing is estimated; sync it to the final narration before publishing. Check image_credits.txt and each source page for license and attribution requirements. Research snippets are leads, not independent fact verification. Review all exports and upload manually; ASTRA does not publish to social accounts.\\n"
     buffer=io.BytesIO()
     with zipfile.ZipFile(buffer,"w",zipfile.ZIP_DEFLATED) as archive:
         for name,content in files.items():
             archive.writestr(name,content)
+        for index,asset in enumerate(st.session_state.images,1):
+            if not asset or not asset.get("url"): continue
+            try:
+                parsed=urlparse(asset["url"])
+                if parsed.scheme!="https" or not (parsed.hostname=="upload.wikimedia.org" or parsed.hostname.endswith(".wikimedia.org")): continue
+                response=requests.get(asset["url"],timeout=12,stream=True)
+                response.raise_for_status()
+                if not response.headers.get("Content-Type","").lower().startswith("image/"): continue
+                chunks=[]; size=0
+                for chunk in response.iter_content(65536):
+                    size+=len(chunk)
+                    if size>8*1024*1024: break
+                    chunks.append(chunk)
+                response.close()
+                if size<=8*1024*1024 and chunks:
+                    archive.writestr("scene_visuals/scene_{:02d}.jpg".format(index),b"".join(chunks))
+            except Exception:
+                continue
     return buffer.getvalue()
 
 with st.sidebar:
