@@ -1,4 +1,4 @@
-"""ASTRA multi-stage specialist workflow powered by Gemini Flash."""
+"""ASTRA multi-stage specialist workflow powered by Gemini Flash-Lite."""
 import json, re, requests, os
 
 MODEL = os.getenv("ASTRA_GEMINI_MODEL", "gemini-3.5-flash-lite")
@@ -29,18 +29,57 @@ def ask(api_key, prompt, temperature=0.45, max_tokens=1800):
         try: msg=r.json().get("error",{}).get("message",r.text)
         except Exception: msg=r.text
         raise RuntimeError(f"Gemini API ({r.status_code}): {msg[:500]}")
-    parts=r.json().get("candidates",[{}])[0].get("content",{}).get("parts",[])
+    payload=r.json()
+    candidates=payload.get("candidates") or []
+    parts=(candidates[0].get("content") or {}).get("parts",[]) if candidates else []
     answer="\n".join(p.get("text","") for p in parts if p.get("text")).strip()
-    if not answer: raise RuntimeError("Gemini returned an empty response.")
+    if not answer:
+        reason=(candidates[0].get("finishReason") if candidates else None) or payload.get("promptFeedback",{}).get("blockReason")
+        detail=f" Finish reason: {reason}." if reason else ""
+        raise RuntimeError("Gemini returned no text."+detail+" Try again or check the prompt/API quota.")
     return answer
 
 def parse_json(raw):
-    raw=re.sub(r"^\s*```(?:json)?|\s*```\s*$","",raw,flags=re.I)
-    try: return json.loads(raw)
-    except Exception:
-        m=re.search(r"\{.*\}",raw,re.S)
-        if not m: raise ValueError("Storyboard JSON was invalid; run the pipeline again.")
-        return json.loads(m.group(0))
+    """Parse a JSON object even when the model wraps it in prose or Markdown."""
+    cleaned=re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$","",str(raw),flags=re.I).strip()
+    decoder=json.JSONDecoder()
+    for index,char in enumerate(cleaned):
+        if char!="{":
+            continue
+        try:
+            value,_=decoder.raw_decode(cleaned[index:])
+            if isinstance(value,dict):
+                return value
+        except json.JSONDecodeError:
+            continue
+    raise ValueError("Storyboard JSON was invalid; run the pipeline again.")
+
+def normalize_storyboard(storyboard, script, topic):
+    """Keep malformed or incomplete model output from breaking video assembly."""
+    if not isinstance(storyboard,dict):
+        raise ValueError("Storyboard must be a JSON object.")
+    raw_scenes=storyboard.get("scenes")
+    if not isinstance(raw_scenes,list):
+        raw_scenes=[]
+    scenes=[]
+    for scene in raw_scenes:
+        if not isinstance(scene,dict):
+            continue
+        voiceover=str(scene.get("voiceover") or "").strip()
+        if not voiceover:
+            continue
+        scenes.append({
+          "voiceover":voiceover,
+          "visual_query":str(scene.get("visual_query") or topic).strip() or topic,
+          "on_screen_text":str(scene.get("on_screen_text") or "").strip(),
+          "duration_hint":scene.get("duration_hint",8)
+        })
+    if not scenes:
+        pieces=[part.strip() for part in re.split(r"(?<=[।!?])\s+",str(script)) if part.strip()]
+        scenes=[{"voiceover":part,"visual_query":topic,"on_screen_text":"","duration_hint":8} for part in pieces]
+    if not scenes:
+        raise ValueError("The AI returned an empty storyboard and script.")
+    return {"scenes":scenes}
 
 def run_pipeline(api_key, topic, niche, audience, duration, sources):
     src="\n".join(f"- {s.get('title')}: {s.get('body')} ({s.get('href')})" for s in sources[:8])
@@ -67,8 +106,7 @@ Use a powerful first 2 lines, natural spoken Hindi, short sentences, clear story
 {script}
 Return valid JSON only: {{"scenes":[{{"voiceover":"exact narration segment","visual_query":"specific English image search phrase","on_screen_text":"short Hindi phrase","duration_hint":8}}]}}
 Create 6-9 scenes, preserve narration order, keep each visual query concrete.""",0.2,1600)
-    storyboard=parse_json(storyboard_raw)
-    if not storyboard.get("scenes"): raise ValueError("Storyboard contained no scenes.")
+    storyboard=normalize_storyboard(parse_json(storyboard_raw),script,topic)
     voice=ask(api_key,f"""SUR VOICE: give concise Hindi voice direction for this narration. Specify pace, tone, pauses and pronunciation cautions. Do not rewrite it.
 {script}""",0.35,450)
     qa=ask(api_key,f"""SENTINEL QA: audit the story for factual overreach, unclear Hindi, weak pacing, unsupported statements and storyboard mismatch.
