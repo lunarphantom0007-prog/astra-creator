@@ -174,7 +174,7 @@ if page=="Command Center":
     st.title("Turn an idea into a finished reel.")
     st.markdown('<p class="muted">ASTRA coordinates specialist AI stages, checks the story, builds a Hindi voiceover reel and prepares the publishing pack.</p>',unsafe_allow_html=True)
     a,b,c,d=st.columns(4)
-    a.metric("Specialist roles",12); b.metric("AI workflow stages",10); c.metric("Video format","9:16"); d.metric("Publishing","Approval required")
+    a.metric("Specialist roles",12); b.metric("AI workflow stages",11); c.metric("Video format","9:16"); d.metric("Publishing","Approval required")
     st.write("")
     left,right=st.columns([1.25,1])
     with left:
