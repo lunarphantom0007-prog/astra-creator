@@ -1,6 +1,6 @@
 import streamlit as st
 import json, os, re, io, zipfile
-from astra_agents import run_pipeline, ROLES
+from astra_agents import run_pipeline, ROLES, choose_topic
 from research_engine import search_web, trend_ideas
 from media_engine import find_images, make_reel
 
@@ -27,7 +27,7 @@ def configured_api_key():
         return os.getenv("GEMINI_API_KEY","")
 
 def init():
-    defaults={"pipeline":None,"topic":"","niche":"Indian mythology","audience":"Indian audience, 35+",
+    defaults={"pipeline":None,"topic":"","topic_reason":"","niche":"Indian mythology","audience":"Indian audience, 35+",
       "script":"","storyboard":{"scenes":[]},"images":[],"video":None,"sources":[],"research_query":"",
       "commander_approved":False,"api_key":configured_api_key(),"page":"Command Center"}
     for k,v in defaults.items():
@@ -87,19 +87,26 @@ if page=="Command Center":
     with left:
         st.markdown('<div class="astcard"><div class="eyebrow">COMMANDER CONTROL</div><h3>Production starts with one idea</h3><p class="muted">ASTRA researches available public sources, develops the angle, writes Hindi narration, creates a storyboard, runs QA and sends the package to COMMANDER.</p></div>',unsafe_allow_html=True)
         st.markdown("### Quick start")
-        topic=st.text_input("Enter a topic",value=st.session_state.topic,placeholder="e.g. The lost university of Nalanda")
+        topic=st.text_input("Enter a topic (leave blank for automatic topic selection)",value=st.session_state.topic,placeholder="e.g. The lost university of Nalanda")
         niche=st.selectbox("Content category",["Indian history","Indian mythology","Facts & mysteries","Business & money","Science & explainers","Biographies & success stories"],index=["Indian history","Indian mythology","Facts & mysteries","Business & money","Science & explainers","Biographies & success stories"].index(st.session_state.niche) if st.session_state.niche in ["Indian history","Indian mythology","Facts & mysteries","Business & money","Science & explainers","Biographies & success stories"] else 0)
         audience=st.selectbox("Audience",["Indian audience, 18–45","Indian audience, 35+","Students & curious learners"],index=1)
         duration=st.select_slider("Video duration",options=[45,60,75,90],value=75)
         if st.button("Run ASTRA production pipeline",use_container_width=True):
             st.session_state.topic=topic; st.session_state.niche=niche; st.session_state.audience=audience
             st.session_state.duration=duration
-            if not topic.strip(): st.error("Enter a topic first.")
-            elif not st.session_state.api_key: st.error("Add a Gemini API key in the sidebar to run the AI agents.")
+            if not st.session_state.api_key: st.error("Add a Gemini API key in the sidebar to run the AI agents.")
             else:
                 try:
                     media_error=None
-                    with st.spinner("ASTRA is researching, writing, building scene visuals, creating Hindi voiceover and rendering your reel..."):
+                    with st.spinner("ASTRA is finding a suitable topic if needed, researching, writing, building visuals and rendering your reel..."):
+                        if not topic.strip():
+                            leads=trend_ideas(niche,audience)
+                            selected=choose_topic(st.session_state.api_key,niche,audience,leads)
+                            topic=selected["title"]
+                            st.session_state.topic=topic
+                            st.session_state.topic_reason=selected["reason"]
+                        else:
+                            st.session_state.topic_reason=""
                         sources=search_web(f"{topic} {niche} reliable sources",8)
                         result=run_pipeline(st.session_state.api_key,topic,niche,audience,duration,sources)
                         st.session_state.pipeline=result
@@ -129,6 +136,7 @@ if page=="Command Center":
         if st.session_state.pipeline:
             st.success("Pipeline data available")
             st.write("**Topic:**",st.session_state.topic)
+            if st.session_state.get("topic_reason"): st.caption("Auto-selection: "+st.session_state.topic_reason)
             st.write("**COMMANDER:**","Reviewed" if st.session_state.commander_approved else "Awaiting approval")
             st.write("**Video:**","Ready" if st.session_state.video else "Not assembled")
             if st.session_state.video:
