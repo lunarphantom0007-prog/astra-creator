@@ -63,7 +63,7 @@ if page=="Command Center":
             st.session_state.duration=duration
             if not topic.strip(): st.error("Enter a topic first.")
             elif not st.session_state.api_key: st.error("Add a Gemini API key in the sidebar to run the AI agents.")
-            else: st.session_state.page="Production Pipeline"; st.rerun()
+            else: st.info("Topic saved. Open **Production Pipeline** from the left menu to run the agents.")
     with right:
         st.markdown("### Current production")
         if st.session_state.pipeline:
