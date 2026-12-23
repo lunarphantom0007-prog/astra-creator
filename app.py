@@ -49,6 +49,8 @@ def make_project_bundle():
       "analytics_plan.txt":p.get("analytics",""),
       "sources.txt":"\n".join(f"{s.get('title','Source')} - {s.get('href','')}" for s in st.session_state.sources)
     }
+    if st.session_state.video:
+        files['finished_reel.mp4']=st.session_state.video
     buffer=io.BytesIO()
     with zipfile.ZipFile(buffer,"w",zipfile.ZIP_DEFLATED) as archive:
         for name,content in files.items():
