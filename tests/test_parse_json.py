@@ -80,14 +80,15 @@ class TopicSelectionTests(unittest.TestCase):
 
 class PipelineTests(unittest.TestCase):
     @patch("astra_agents.ask")
-    def test_pipeline_runs_all_ten_stages_and_keeps_animation_prompts(self, mocked_ask):
+    def test_pipeline_runs_all_eleven_stages_and_keeps_animation_prompts(self, mocked_ask):
         mocked_ask.side_effect = [
             "Research brief", "Audience insights", "Chosen angle", "Hindi narration",
             '{"scenes":[{"voiceover":"Hindi narration","visual_query":"temple","visual_prompt":"2D temple frame","motion_prompt":"Slow push-in","character_notes":"Same costume"}]}',
-            "Voice direction", "QA review", "COMMANDER: APPROVE", "Captions", "Analytics plan"
+            "Voice direction", "QA review", "COMMANDER: APPROVE", "Captions", "Social growth plan", "Analytics plan"
         ]
         result = run_pipeline("test-key", "Ramayana", "Indian mythology", "Indian audience, 35+", 60, [])
-        self.assertEqual(mocked_ask.call_count, 10)
+        self.assertEqual(mocked_ask.call_count, 11)
+        self.assertEqual(result["social_strategy"], "Social growth plan")
         self.assertEqual(result["storyboard"]["scenes"][0]["motion_prompt"], "Slow push-in")
         self.assertEqual(result["script"], "Hindi narration")
 
