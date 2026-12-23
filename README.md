@@ -4,7 +4,7 @@ A free-first Hindi short-form content workflow for research, story development, 
 
 ## Implemented in this build
 
-- 12 named specialist roles coordinated through a sequential Gemini prompt pipeline.
+- 12 named workflow roles: 10 sequential Gemini text stages plus local visual planning and media assembly operations.
 - Live Google Trends India RSS discovery plus niche-specific DuckDuckGo search with a Wikipedia API fallback.
 - Research brief, audience insight, angle selection and Hindi narration.
 - JSON storyboard with Commons search terms plus consistent 2D illustration and image-to-video motion prompts for downstream animation tools.
@@ -29,7 +29,7 @@ The app itself is open-source. To run AI agent calls, provide a Google Gemini AP
 
 ## Honest limitations
 
-This is an orchestrated workflow using one Gemini model for different specialist roles, not 12 separately trained models or autonomous background agents. Research snippets are leads and do not constitute independent fact verification. Image results are discovered from Wikimedia Commons; check the source page and license before use. The video uses still images/text cards plus Hindi TTS and subtle Ken Burns camera motion; it is not generated cinematic footage or true character animation. Direct Instagram, Facebook and YouTube publishing is not connected; upload manually after approval.
+This is an orchestrated workflow using one Gemini model for 10 sequential text stages, not 12 separately trained models or autonomous background agents. Pixel Maker and Cutmaster are local visual-planning and media-assembly operations, not separate Gemini calls. Research snippets are leads and do not constitute independent fact verification. Image results are discovered from Wikimedia Commons; check the source page and license before use. The video uses still images/text cards plus Hindi TTS and subtle Ken Burns camera motion; it is not generated cinematic footage or true character animation. Direct Instagram, Facebook and YouTube publishing is not connected; upload manually after approval.
 
 ## Local run
 
