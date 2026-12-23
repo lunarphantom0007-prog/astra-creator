@@ -222,7 +222,7 @@ class ProductionValidationTests(unittest.TestCase):
         from production_checks import validate_production
         narration = " ".join(["कहानी"] * 120)
         checks = validate_production(narration,
-            {"scenes": [{"voiceover": narration.replace(" ", "\\n"), "visual_prompt": "Detailed frame", "motion_prompt": "Slow push"}]},
+            {"scenes": [{"voiceover": narration.replace(" ", "\n"), "visual_prompt": "Detailed frame", "motion_prompt": "Slow push"}]},
             images=[{"license": "CC BY"}], sources=[{"href": "https://example.com"}],
             commander_approved=True, video=b"mp4")
         self.assertFalse([item for item in checks if item["level"] == "error"])
