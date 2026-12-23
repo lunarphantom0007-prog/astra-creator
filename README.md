@@ -11,8 +11,9 @@ A free-first Hindi short-form content workflow for research, story development, 
 - QA report and COMMANDER approval gate.
 - Wikimedia Commons image discovery with source-page/license metadata.
 - Quick Start discovers topics, researches, writes the script, creates a storyboard and finds scene visuals. The user reviews COMMANDER before rendering a 1080×1920 MP4 with Hindi gTTS and subtle Ken Burns zoom motion.
+- Vertical 1080×1920 cover-thumbnail generation and JPG export.
 - Platform captions, hashtags and analytics measurement plan.
-- Downloadable ZIP production pack with script, storyboard, research, QA, captions, sources and rendered MP4 when available.
+- Downloadable ZIP production pack with script, storyboard, research, QA, captions, sources and rendered MP4 and generated cover thumbnail when available.
 - Defensive storyboard parsing/normalization, tested scene-to-audio timing allocation and tested Google Trends RSS parsing.
 
 ## Free-tier requirements
