@@ -160,6 +160,18 @@ class ProductionValidationTests(unittest.TestCase):
         self.assertEqual(by_name["Visual prompts"]["level"], "warning")
         self.assertEqual(by_name["Scene narration"]["level"], "pass")
 
+    def test_script_edit_invalidates_previous_commander_approval(self):
+        from production_checks import validate_production
+        original = " ".join(["पुरानी"] * 120)
+        edited = " ".join(["नई"] * 120)
+        checks = validate_production(edited,
+            {"scenes": [{"voiceover": edited, "visual_prompt": "frame", "motion_prompt": "pan"}]},
+            images=[{"license": "CC BY"}], sources=[{"href": "https://example.com"}],
+            commander_approved=True, video=None, approved_script=original)
+        approval = next(item for item in checks if item["name"] == "COMMANDER approval")
+        self.assertEqual(approval["level"], "error")
+        self.assertIn("changed after approval", approval["detail"])
+
     def test_passes_complete_approved_package(self):
         from production_checks import validate_production
         narration = " ".join(["कहानी"] * 120)
