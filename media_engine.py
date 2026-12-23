@@ -126,3 +126,31 @@ def make_reel(script, title, storyboard, image_assets, voice_direction=""):
         video.close(); audio.close()
         for c in clips: c.close()
         return data
+
+
+def build_srt_captions(storyboard, words_per_minute=145):
+    """Build approximate scene-timed SRT captions from storyboard narration."""
+    scenes=storyboard.get("scenes",[]) if isinstance(storyboard,dict) else []
+    scenes=[s for s in scenes if isinstance(s,dict) and str(s.get("voiceover","")).strip()]
+    if not scenes:
+        return ""
+    wpm=max(int(words_per_minute),80)
+    def stamp(seconds):
+        ms=max(0,int(round(seconds*1000)))
+        hours,ms=divmod(ms,3600000)
+        minutes,ms=divmod(ms,60000)
+        seconds,ms=divmod(ms,1000)
+        return f"{hours:02d}:{minutes:02d}:{seconds:02d},{ms:03d}"
+    chunks=[]
+    cursor=0.0
+    for scene in scenes:
+        text=str(scene.get("voiceover","")).strip()
+        duration=max(max(len(text.split()),1)*60/wpm,1.0)
+        parts=re.split(r"(?<=[।!?])\s+",text)
+        parts=[p.strip() for p in parts if p.strip()] or [text]
+        weights=[max(len(p.split()),1) for p in parts]
+        for part,weight in zip(parts,weights):
+            part_duration=duration*weight/sum(weights)
+            chunks.append(f"{len(chunks)+1}\n{stamp(cursor)} --> {stamp(cursor+part_duration)}\n{part}")
+            cursor+=part_duration
+    return "\n\n".join(chunks)+"\n"
