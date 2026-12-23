@@ -1,8 +1,15 @@
 """ASTRA multi-stage specialist workflow powered by the selected AI provider."""
 import json, re, os
-from model_router import generate, PROVIDERS
+from model_router import generate, generate_council, PROVIDERS
 
 DEFAULT_PROVIDER = os.getenv("ASTRA_AI_PROVIDER", "Gemini")
+ACTIVE_TEAM_KEYS = {}
+TEAM_MODE = False
+
+def configure_ai_team(team_keys=None, enabled=False):
+    global ACTIVE_TEAM_KEYS, TEAM_MODE
+    ACTIVE_TEAM_KEYS = {k:v for k,v in (team_keys or {}).items() if k in PROVIDERS and v}
+    TEAM_MODE = bool(enabled)
 ROLES = [
 ("NOVA SCOUT","Research and source discovery"),
 ("ECHO WATCH","Audience questions and hook patterns"),
@@ -21,6 +28,11 @@ ROLES = [
 def ask(api_key, prompt, temperature=0.45, max_tokens=1800):
     provider = os.getenv("ASTRA_AI_PROVIDER", DEFAULT_PROVIDER)
     model = os.getenv("ASTRA_AI_MODEL") or PROVIDERS.get(provider, PROVIDERS["Gemini"])["default_model"]
+    if TEAM_MODE and "Return valid JSON only" not in prompt and "Return JSON only" not in prompt:
+        keys=dict(ACTIVE_TEAM_KEYS)
+        if provider in PROVIDERS and api_key:
+            keys[provider]=api_key
+        return generate_council(keys,prompt,temperature,max_tokens,provider,model,max_members=3)
     return generate(api_key, prompt, temperature, max_tokens, provider, model)
 
 def parse_json(raw):
