@@ -19,8 +19,8 @@ def analyze_reference_video(api_key, video_bytes, mime_type="video/mp4", model=N
         raise ValueError("Reference video is over 20 MB. Trim or compress it, then upload again.")
     if mime_type not in {"video/mp4", "video/quicktime", "video/webm", "video/mpeg"}:
         raise ValueError("Use an MP4, MOV, WebM or MPEG video.")
-    from astra_agents import MODEL
-    chosen_model = model or MODEL
+    from model_router import PROVIDERS
+    chosen_model = model or os.getenv("ASTRA_REFERENCE_MODEL") or PROVIDERS["Gemini"]["default_model"]
     prompt = """You are ASTRA's short-form video reference analyst. Inspect this uploaded reel and return JSON only.
 Analyze observable creative techniques, not the creator's identity. Do NOT reproduce the exact script, distinctive catchphrases, logos, watermarks, proprietary character designs, or copyrighted soundtrack. Extract transferable high-level techniques and propose an original implementation.
 Return this exact JSON shape:
