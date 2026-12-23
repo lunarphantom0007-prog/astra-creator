@@ -56,14 +56,27 @@ if page=="Command Center":
         st.markdown("### Quick start")
         topic=st.text_input("Enter a topic",value=st.session_state.topic,placeholder="e.g. The lost university of Nalanda")
         niche=st.selectbox("Content category",["Indian history","Indian mythology","Facts & mysteries","Business & money","Science & explainers","Biographies & success stories"],index=["Indian history","Indian mythology","Facts & mysteries","Business & money","Science & explainers","Biographies & success stories"].index(st.session_state.niche) if st.session_state.niche in ["Indian history","Indian mythology","Facts & mysteries","Business & money","Science & explainers","Biographies & success stories"] else 0)
-        audience=st.selectbox("Audience",["Indian audience, 18–45","Indian audience, 35+","Students & curious learners"])
+        audience=st.selectbox("Audience",["Indian audience, 18–45","Indian audience, 35+","Students & curious learners"],index=1)
         duration=st.select_slider("Video duration",options=[45,60,75,90],value=75)
         if st.button("Run ASTRA production pipeline",use_container_width=True):
             st.session_state.topic=topic; st.session_state.niche=niche; st.session_state.audience=audience
             st.session_state.duration=duration
             if not topic.strip(): st.error("Enter a topic first.")
             elif not st.session_state.api_key: st.error("Add a Gemini API key in the sidebar to run the AI agents.")
-            else: st.info("Topic saved. Open **Production Pipeline** from the left menu to run the agents.")
+            else:
+                try:
+                    with st.spinner("NOVA is researching, KATHA is writing, FRAME is storyboarding and SENTINEL is reviewing..."):
+                        sources=search_web(f"{topic} {niche} reliable sources",8)
+                        result=run_pipeline(st.session_state.api_key,topic,niche,audience,duration,sources)
+                        st.session_state.pipeline=result
+                        st.session_state.sources=sources
+                        st.session_state.script=result["script"]
+                        st.session_state.storyboard=result["storyboard"]
+                        st.session_state.commander_approved=False
+                        st.session_state.video=None
+                    st.success("ASTRA finished the workflow. Open Production Pipeline to review every stage.")
+                except Exception as e:
+                    st.error(f"ASTRA could not complete this run: {e}")
     with right:
         st.markdown("### Current production")
         if st.session_state.pipeline:
