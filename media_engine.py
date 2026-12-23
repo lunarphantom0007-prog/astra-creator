@@ -1,5 +1,5 @@
 """Hindi TTS, Wikimedia Commons image discovery and vertical MP4 rendering."""
-import os, re, tempfile
+import os, re, tempfile, html
 from pathlib import Path
 import requests
 
@@ -15,10 +15,13 @@ def find_images(query, limit=5):
         found=[]
         for p in pages.values():
             info=(p.get("imageinfo") or [{}])[0]; meta=info.get("extmetadata",{})
+            raw_license=(meta.get("LicenseShortName") or {}).get("value","Check source page")
+            raw_artist=(meta.get("Artist") or {}).get("value","")
+            license_name=html.unescape(re.sub(r"<[^>]+>"," ",str(raw_license))).strip()
+            artist=html.unescape(re.sub(r"<[^>]+>"," ",str(raw_artist))).strip()
             found.append({"title":p.get("title","Image"),"url":info.get("thumburl") or info.get("url",""),
               "page":info.get("descriptionurl","https://commons.wikimedia.org/"),
-              "license":(meta.get("LicenseShortName") or {}).get("value","Check source page"),
-              "artist":(meta.get("Artist") or {}).get("value","")})
+              "license":license_name or "Check source page","artist":artist})
         return found
     except Exception: return []
 
