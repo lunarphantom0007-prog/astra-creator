@@ -239,7 +239,7 @@ elif page=="Production Pipeline":
             previous_script=st.session_state.script
             st.session_state.script=st.text_area("Edit final narration",st.session_state.script,height=360)
             if st.session_state.script != previous_script:
-                st.session_state.video=None; st.session_state.voiceover_audio=None; st.session_state.voiceover_duration=None
+                st.session_state.video=None; st.session_state.voiceover_audio=None; st.session_state.voiceover_duration=None; st.session_state.production_pack=None
             # Keep the Video Studio editor synchronized when the user switches pages.
             st.session_state.video_script_edit=st.session_state.script
             st.caption("Edits here are used by the Video Studio.")
@@ -276,7 +276,7 @@ elif page=="Video Studio":
         edited_video_script=st.session_state.get("video_script_edit",st.session_state.script)
         if edited_video_script != st.session_state.script:
             st.session_state.script=edited_video_script
-            st.session_state.video=None; st.session_state.voiceover_audio=None; st.session_state.voiceover_duration=None
+            st.session_state.video=None; st.session_state.voiceover_audio=None; st.session_state.voiceover_duration=None; st.session_state.production_pack=None
         scenes=st.session_state.storyboard.get("scenes",[])
         if scenes:
             st.markdown("### Scene visuals")
@@ -292,7 +292,7 @@ elif page=="Video Studio":
                     if st.button("Use selected image",key=f"useimg{i}"):
                         assets=st.session_state.images
                         while len(assets)<=i: assets.append(None)
-                        assets[i]=options[chosen]; st.session_state.images=assets
+                        assets[i]=options[chosen]; st.session_state.images=assets; st.session_state.production_pack=None
                     if st.session_state.images and len(st.session_state.images)>i and st.session_state.images[i]:
                         st.caption("Selected: "+st.session_state.images[i]["title"]+" · "+st.session_state.images[i]["license"])
         st.markdown("### COMMANDER gate")
@@ -302,9 +302,11 @@ elif page=="Video Studio":
             try:
                 with st.spinner("Creating Hindi narration and rendering 1080×1920 MP4..."):
                     if not st.session_state.voiceover_audio:
-                        st.session_state.voiceover_audio=make_voiceover_mp3(st.session_state.script)
+                        st.session_state.production_pack=None
+                    st.session_state.voiceover_audio=make_voiceover_mp3(st.session_state.script)
                         try: st.session_state.voiceover_duration=audio_duration_seconds(st.session_state.voiceover_audio)
                         except Exception: st.session_state.voiceover_duration=None
+                    st.session_state.production_pack=None
                     st.session_state.video=make_reel(st.session_state.script,st.session_state.topic,
                       st.session_state.storyboard,st.session_state.images,
                       (st.session_state.pipeline or {}).get("voice",""),voiceover_audio=st.session_state.voiceover_audio)
@@ -313,6 +315,7 @@ elif page=="Video Studio":
         st.markdown("### Cover thumbnail")
         if st.button("Generate vertical cover thumbnail",use_container_width=True):
             try:
+                st.session_state.production_pack=None
                 st.session_state.thumbnail=make_thumbnail(st.session_state.topic,st.session_state.images[0] if st.session_state.images else None)
                 st.success("Cover thumbnail created.")
             except Exception as e:
