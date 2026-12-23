@@ -101,6 +101,7 @@ if page=="Command Center":
                         st.session_state.pipeline=result
                         st.session_state.sources=sources
                         st.session_state.script=result["script"]
+                        st.session_state.video_script_edit=result["script"]
                         st.session_state.storyboard=result["storyboard"]
                         st.session_state.commander_approved=False
                         st.session_state.video=None
@@ -166,7 +167,7 @@ elif page=="Production Pipeline":
                     result=run_pipeline(st.session_state.api_key,st.session_state.topic,st.session_state.niche,
                       st.session_state.audience,getattr(st.session_state,"duration",75),sources)
                     st.session_state.pipeline=result; st.session_state.sources=sources
-                    st.session_state.script=result["script"]; st.session_state.storyboard=result["storyboard"]
+                    st.session_state.script=result["script"]; st.session_state.video_script_edit=result["script"]; st.session_state.storyboard=result["storyboard"]
                     st.session_state.commander_approved=False; st.session_state.video=None
                 st.success("Agent workflow completed. Review each stage below.")
             except Exception as e: st.error(str(e))
@@ -180,6 +181,8 @@ elif page=="Production Pipeline":
         with tabs[1]: st.markdown("#### ECHO WATCH"); st.markdown(p["audience"]); st.divider(); st.markdown("#### PULSE STRATEGIST"); st.markdown(p["strategy"])
         with tabs[2]:
             st.session_state.script=st.text_area("Edit final narration",st.session_state.script,height=360)
+            # Keep the Video Studio editor synchronized when the user switches pages.
+            st.session_state.video_script_edit=st.session_state.script
             st.caption("Edits here are used by the Video Studio.")
         with tabs[3]:
             for i,s in enumerate(st.session_state.storyboard.get("scenes",[]),1):
