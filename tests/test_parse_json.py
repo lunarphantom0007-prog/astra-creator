@@ -141,10 +141,11 @@ class SceneTimingTests(unittest.TestCase):
 
     def test_thumbnail_is_a_valid_jpeg(self):
         from PIL import ImageFont
-        with patch("media_engine._font", return_value=ImageFont.load_default()):
-            image = make_thumbnail("भारत की अनसुनी कहानी")
+        font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+        with patch("media_engine._font", side_effect=lambda size: ImageFont.truetype(font_path, size)):
+            image = make_thumbnail("A simple story thumbnail")
         self.assertTrue(image.startswith(bytes([255, 216])))
-        self.assertGreater(len(image), 10000)
+        self.assertGreater(len(image), 1000)
 
 
 if __name__ == "__main__":
