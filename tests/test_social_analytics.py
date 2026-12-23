@@ -17,6 +17,12 @@ B,500,25,5,10,15,2
         result = summarize_analytics_csv("Post,Reach,Likes\nA,200,20\n")
         self.assertEqual(result["totals"]["engagement_rate_pct"], 10.0)
 
+    def test_parses_abbreviated_counts_and_average_retention(self):
+        result = summarize_analytics_csv('Title,Views,Average Watch Time,Retention\nA,1.5K,30,70%\nB,500,20,50%\n')
+        self.assertEqual(result["totals"]["views"], 2000)
+        self.assertEqual(result["totals"]["avg_watch_seconds"], 25.0)
+        self.assertEqual(result["totals"]["avg_retention_pct"], 60.0)
+
     def test_rejects_missing_metric_columns(self):
         with self.assertRaisesRegex(ValueError, "views, reach"):
             summarize_analytics_csv("title,caption\nA,hello\n")
