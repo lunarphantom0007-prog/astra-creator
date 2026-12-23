@@ -223,7 +223,7 @@ elif page=="Production Pipeline":
             if st.session_state.commander_approved:
                 st.session_state.commander_approved_script=st.session_state.script
             st.divider(); st.markdown("#### Deterministic pre-export checks")
-            checks=validate_production(st.session_state.script,st.session_state.storyboard,st.session_state.images,st.session_state.sources,st.session_state.commander_approved,st.session_state.video)
+            checks=validate_production(st.session_state.script,st.session_state.storyboard,st.session_state.images,st.session_state.sources,st.session_state.commander_approved,st.session_state.video,st.session_state.get("commander_approved_script"))
             passed=sum(item["level"]=="pass" for item in checks); warnings=sum(item["level"]=="warning" for item in checks); errors=sum(item["level"]=="error" for item in checks)
             m1,m2,m3=st.columns(3); m1.metric("Passed",passed); m2.metric("Warnings",warnings); m3.metric("Blocking",errors)
             for item in checks:
