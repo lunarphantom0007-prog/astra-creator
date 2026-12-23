@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from model_router import PROVIDERS, generate
+from model_router import PROVIDERS, generate, generate_council
 
 
 class ModelRouterTests(unittest.TestCase):
@@ -50,6 +50,37 @@ class ModelRouterTests(unittest.TestCase):
         post.return_value=response
         with self.assertRaisesRegex(RuntimeError,"OpenAI / ChatGPT API \(401\)"):
             generate("bad","prompt",provider="OpenAI / ChatGPT")
+
+    @patch("model_router.generate")
+    def test_council_queries_multiple_connected_providers(self, generate_mock):
+        generate_mock.side_effect=lambda key,prompt,temp,tokens,provider,model: provider+" says hello"
+        result=generate_council({
+            "OpenAI / ChatGPT":"openai-key",
+            "Claude (Anthropic)":"claude-key",
+            "Gemini":"gemini-key",
+        },"review this script",primary_provider="Gemini",max_members=3)
+        self.assertIn("--- Gemini ---",result)
+        self.assertIn("--- OpenAI / ChatGPT ---",result)
+        self.assertIn("--- Claude (Anthropic) ---",result)
+        self.assertEqual(generate_mock.call_count,3)
+
+    @patch("model_router.generate")
+    def test_council_survives_one_provider_failure(self, generate_mock):
+        def fake(key,prompt,temp,tokens,provider,model):
+            if provider=="Claude (Anthropic)":
+                raise RuntimeError("quota reached")
+            return "useful review"
+        generate_mock.side_effect=fake
+        result=generate_council({
+            "OpenAI / ChatGPT":"openai-key",
+            "Claude (Anthropic)":"claude-key",
+        },"review",primary_provider="OpenAI / ChatGPT")
+        self.assertIn("useful review",result)
+        self.assertIn("UNAVAILABLE",result)
+
+    def test_council_requires_at_least_one_key(self):
+        with self.assertRaisesRegex(ValueError,"Connect at least one"):
+            generate_council({},"prompt")
 
 
 if __name__ == "__main__":
