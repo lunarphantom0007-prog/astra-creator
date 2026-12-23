@@ -65,17 +65,44 @@ def _wrap(draw, txt, font, width):
     return lines
 
 
+def make_voiceover_mp3(script):
+    """Generate a reusable Hindi narration MP3."""
+    text=str(script or "").strip()
+    if not text:
+        raise ValueError("Narration is empty.")
+    from gtts import gTTS
+    from io import BytesIO
+    output=BytesIO()
+    gTTS(text=text,lang="hi",slow=False).write_to_fp(output)
+    data=output.getvalue()
+    if not data:
+        raise RuntimeError("Hindi text-to-speech returned an empty audio file.")
+    return data
+
+
+def audio_duration_seconds(audio_bytes):
+    """Read the exact duration of a generated audio file using MoviePy/FFmpeg."""
+    from moviepy.editor import AudioFileClip
+    with tempfile.TemporaryDirectory() as td:
+        path=Path(td)/"voiceover.mp3"
+        path.write_bytes(audio_bytes)
+        clip=AudioFileClip(str(path))
+        try:
+            return float(clip.duration)
+        finally:
+            clip.close()
+
+
 def ken_burns_scale(elapsed, duration, zoom=0.045):
     """Return a subtle deterministic zoom factor for a still-image scene."""
     span=max(float(duration),0.001)
     progress=min(max(float(elapsed)/span,0.0),1.0)
     return 1.0 + max(0.0,min(float(zoom),0.12))*progress
 
-def make_reel(script, title, storyboard, image_assets, voice_direction=""):
+def make_reel(script, title, storyboard, image_assets, voice_direction="", voiceover_audio=None):
     if not str(script).strip():
         raise ValueError("Narration is empty. Generate or enter a script before rendering.")
     from PIL import Image, ImageDraw, ImageFilter
-    from gtts import gTTS
     from moviepy.editor import ImageClip, AudioFileClip, concatenate_videoclips
     scenes=storyboard.get("scenes",[]) if isinstance(storyboard,dict) else []
     if not scenes:
@@ -85,7 +112,7 @@ def make_reel(script, title, storyboard, image_assets, voice_direction=""):
         raise ValueError("No storyboard scenes are available to render.")
     with tempfile.TemporaryDirectory() as td:
         root=Path(td); audio_path=root/"voice.mp3"
-        gTTS(text=script,lang="hi",slow=False).save(str(audio_path))
+        audio_path.write_bytes(voiceover_audio if voiceover_audio else make_voiceover_mp3(script))
         audio=AudioFileClip(str(audio_path))
         total=max(audio.duration,0.1)
         scene_durations=allocate_scene_durations(total,scenes)
@@ -140,8 +167,8 @@ def make_reel(script, title, storyboard, image_assets, voice_direction=""):
         return data
 
 
-def build_srt_captions(storyboard, words_per_minute=145, script=None):
-    """Build approximate scene-timed SRT captions from storyboard narration."""
+def build_srt_captions(storyboard, words_per_minute=145, script=None, total_duration=None):
+    """Build SRT captions; use exact audio duration when it is available."""
     if script is not None:
         narration=str(script).strip()
         scenes=[{"voiceover":part.strip()} for part in re.split(r"(?<=[।.!?])\s+",narration) if part.strip()]
@@ -157,18 +184,25 @@ def build_srt_captions(storyboard, words_per_minute=145, script=None):
         minutes,ms=divmod(ms,60000)
         seconds,ms=divmod(ms,1000)
         return f"{hours:02d}:{minutes:02d}:{seconds:02d},{ms:03d}"
-    chunks=[]
-    cursor=0.0
+    parts=[]
     for scene in scenes:
         text=str(scene.get("voiceover","")).strip()
-        duration=max(max(len(text.split()),1)*60/wpm,1.0)
-        parts=re.split(r"(?<=[।!?])\s+",text)
-        parts=[p.strip() for p in parts if p.strip()] or [text]
-        weights=[max(len(p.split()),1) for p in parts]
-        for part,weight in zip(parts,weights):
-            part_duration=duration*weight/sum(weights)
-            chunks.append(f"{len(chunks)+1}\n{stamp(cursor)} --> {stamp(cursor+part_duration)}\n{part}")
-            cursor+=part_duration
+        sentences=re.split(r"(?<=[।!?])\s+",text)
+        parts.extend(part.strip() for part in sentences if part.strip())
+    if not parts:
+        return ""
+    weights=[max(len(part.split()),1) for part in parts]
+    if total_duration is not None and float(total_duration)>0:
+        duration=float(total_duration)
+        durations=[duration*weight/sum(weights) for weight in weights]
+        durations[-1]=max(duration-sum(durations[:-1]),0.001)
+    else:
+        durations=[max(weight*60/wpm,1.0) for weight in weights]
+    chunks=[]
+    cursor=0.0
+    for part,part_duration in zip(parts,durations):
+        chunks.append(f"{len(chunks)+1}\n{stamp(cursor)} --> {stamp(cursor+part_duration)}\n{part}")
+        cursor+=part_duration
     return "\n\n".join(chunks)+"\n"
 
 
