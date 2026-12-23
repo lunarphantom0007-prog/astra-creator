@@ -33,3 +33,7 @@ This is an orchestrated workflow using one Gemini model for different specialist
 pip install -r requirements.txt
 streamlit run app.py
 ```
+
+
+### Hindi subtitle export
+Video Studio can export scene-based Hindi captions as an `.srt` file, and the same subtitle file is included in the downloadable production ZIP. Timing is estimated from narration word count, so check and adjust the subtitle timing against the final voice track before publishing.
