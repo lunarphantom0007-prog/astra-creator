@@ -21,7 +21,7 @@ The app itself is open-source. To run AI agent calls, provide a Google Gemini AP
 
 ## Deploy free on Streamlit Community Cloud
 
-[Deploy ASTRA](https://share.streamlit.io/deploy?repository=lunarphantom0007-prog%2Fastra-creator&branch=main&mainModule=app.py) — sign in with GitHub, confirm `main` and `app.py`, then deploy. The dashboard loads without an API key. Add `GEMINI_API_KEY` in Streamlit app secrets or enter a Gemini API key in the sidebar to run the AI stages. Streamlit Community Cloud controls availability, sleep and resource limits.
+[Open Streamlit Community Cloud](https://share.streamlit.io/) — sign in with GitHub, choose **Create app**, select this repository (`lunarphantom0007-prog/astra-creator`), branch `main`, and file path `app.py`, then deploy. The dashboard loads without an API key. Add `GEMINI_API_KEY` in Streamlit app secrets or enter a Gemini API key in the sidebar to run the AI stages. Streamlit Community Cloud controls availability, sleep and resource limits.
 
 ## Honest limitations
 
