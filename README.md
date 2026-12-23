@@ -12,8 +12,8 @@ A free-first Hindi short-form content workflow for research, story development, 
 - Wikimedia Commons image discovery with source-page/license metadata.
 - One-click Quick Start: auto-select scene visuals, create Hindi gTTS voiceover and render a 1080×1920 MP4.
 - Platform captions, hashtags and analytics measurement plan.
-- Downloadable ZIP production pack with script, storyboard, research, QA, captions and sources.
-- Downloadable ZIP production pack with script, storyboard, research, QA, captions and sources.
+- Downloadable ZIP production pack with script, storyboard, research, QA, captions, sources and rendered MP4 when available.
+- Defensive storyboard parsing/normalization and tested scene-to-audio timing allocation.
 
 ## Free-tier requirements
 
