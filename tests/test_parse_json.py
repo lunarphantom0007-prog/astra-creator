@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from astra_agents import parse_json, normalize_storyboard, run_pipeline, choose_topic
-from media_engine import allocate_scene_durations, build_srt_captions, ken_burns_scale, make_thumbnail
+from media_engine import allocate_scene_durations, build_srt_captions, ken_burns_scale, make_thumbnail, make_voiceover_mp3
 from research_engine import parse_google_trends_rss
 
 
@@ -142,6 +142,13 @@ class SceneTimingTests(unittest.TestCase):
         self.assertIn("नया वाक्य।", srt)
         self.assertIn("दूसरा वाक्य।", srt)
         self.assertNotIn("Old narration.", srt)
+
+    @patch("gtts.gTTS")
+    def test_make_voiceover_mp3_uses_hindi_tts(self, mocked_tts):
+        mocked_tts.return_value.write_to_fp.side_effect = lambda output: output.write(b"fake-mp3")
+        audio = make_voiceover_mp3("नमस्ते दुनिया")
+        self.assertEqual(audio, b"fake-mp3")
+        mocked_tts.assert_called_once_with(text="नमस्ते दुनिया", lang="hi", slow=False)
 
     def test_srt_uses_exact_audio_duration_when_supplied(self):
         srt = build_srt_captions({"scenes": []}, script="पहला वाक्य। दूसरा वाक्य।", total_duration=60)
