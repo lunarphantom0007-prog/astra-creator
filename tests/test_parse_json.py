@@ -190,7 +190,7 @@ class ProductionValidationTests(unittest.TestCase):
             images=[{"license": "CC BY"}], sources=[{"href": "https://example.com"}],
             commander_approved=True, video=b"mp4")
         self.assertFalse([item for item in checks if item["level"] == "error"])
-        self.assertEqual(len([item for item in checks if item["level"] == "pass"]), 9)
+        self.assertEqual(len([item for item in checks if item["level"] == "pass"]), 11)
 
 if __name__ == "__main__":
     unittest.main()
