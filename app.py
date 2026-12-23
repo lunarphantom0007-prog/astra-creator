@@ -2,7 +2,7 @@ import streamlit as st
 import json, os, re, io, zipfile
 from astra_agents import run_pipeline, ROLES, choose_topic
 from research_engine import search_web, trend_ideas
-from media_engine import find_images, make_reel
+from media_engine import find_images, make_reel, build_srt_captions
 
 st.set_page_config(page_title="ASTRA Creator Studio",page_icon="✦",layout="wide")
 st.markdown("""
@@ -38,6 +38,7 @@ def make_project_bundle():
     p=st.session_state.pipeline or {}
     files={
       "hindi_script.txt":st.session_state.script or "",
+      "captions.srt":build_srt_captions(st.session_state.storyboard),
       "topic_selection.txt":st.session_state.get("topic_reason","") or "Topic supplied manually.",
       "storyboard.json":json.dumps(st.session_state.storyboard,ensure_ascii=False,indent=2),
       "animation_prompts.txt":"\n\n".join(
@@ -257,6 +258,10 @@ elif page=="Video Studio":
                       (st.session_state.pipeline or {}).get("voice",""))
                 st.success("Reel rendered successfully.")
             except Exception as e: st.error(f"Render failed: {e}")
+        st.markdown("### Hindi subtitles")
+        srt_data=build_srt_captions(st.session_state.storyboard)
+        st.caption("SRT timing is estimated from narration length; adjust timing in your editor if your final voice pace differs.")
+        st.download_button("Download Hindi subtitles (.SRT)",srt_data,"astra_captions_hi.srt","application/x-subrip",use_container_width=True,disabled=not bool(srt_data))
         if st.session_state.video:
             st.video(st.session_state.video)
             st.download_button("Download finished MP4",st.session_state.video,"astra_reel.mp4","video/mp4",use_container_width=True)
