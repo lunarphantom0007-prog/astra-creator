@@ -21,7 +21,7 @@ def ask(api_key, prompt, temperature=0.45, max_tokens=1800):
     if not api_key:
         raise ValueError("Gemini API key missing. Add a free-tier key in the Settings panel.")
     url=f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
-    r=requests.post(url,params={"key":api_key},json={
+    r=requests.post(url,headers={"x-goog-api-key":api_key,"Content-Type":"application/json"},json={
       "contents":[{"role":"user","parts":[{"text":prompt}]}],
       "generationConfig":{"temperature":temperature,"maxOutputTokens":max_tokens}
     },timeout=90)
