@@ -72,7 +72,7 @@ def make_project_bundle():
         files['finished_reel.mp4']=st.session_state.video
     if st.session_state.thumbnail:
         files['thumbnail.jpg']=st.session_state.thumbnail
-    files["README.txt"]="ASTRA production pack\\n\\nReview hindi_script.txt and storyboard.json. Use animation_prompts.txt with your chosen image/video provider. captions.srt timing is estimated; sync it to the final narration before publishing. Check image_credits.txt and each source page for license and attribution requirements. Research snippets are leads, not independent fact verification. Review all exports and upload manually; ASTRA does not publish to social accounts.\\n"
+    files["README.txt"]="ASTRA production pack\n\nReview hindi_script.txt and storyboard.json. Use animation_prompts.txt with your chosen image/video provider. captions.srt timing is estimated; sync it to the final narration before publishing. Check image_credits.txt and each source page for license and attribution requirements. Research snippets are leads, not independent fact verification. Review all exports and upload manually; ASTRA does not publish to social accounts.\n"
     buffer=io.BytesIO()
     with zipfile.ZipFile(buffer,"w",zipfile.ZIP_DEFLATED) as archive:
         for name,content in files.items():
