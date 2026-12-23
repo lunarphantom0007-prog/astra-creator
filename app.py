@@ -38,7 +38,7 @@ def make_project_bundle():
     p=st.session_state.pipeline or {}
     files={
       "hindi_script.txt":st.session_state.script or "",
-      "captions.srt":build_srt_captions(st.session_state.storyboard),
+      "captions.srt":build_srt_captions(st.session_state.storyboard, script=st.session_state.script),
       "topic_selection.txt":st.session_state.get("topic_reason","") or "Topic supplied manually.",
       "storyboard.json":json.dumps(st.session_state.storyboard,ensure_ascii=False,indent=2),
       "animation_prompts.txt":"\n\n".join(
