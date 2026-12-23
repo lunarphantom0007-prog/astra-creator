@@ -8,6 +8,7 @@ from media_engine import find_images, make_reel, build_srt_captions, make_thumbn
 from production_checks import validate_production
 from storyboard_sync import sync_storyboard_narration
 from reference_engine import analyze_reference_video, download_public_reference
+from social_analytics import summarize_analytics_csv
 
 st.set_page_config(page_title="ASTRA Creator Studio",page_icon="✦",layout="wide")
 st.markdown("""
@@ -37,7 +38,7 @@ def configured_api_key(provider="Gemini"):
 def init():
     defaults={"pipeline":None,"topic":"","topic_reason":"","niche":"Indian mythology","audience":"Indian audience, 35+",
       "script":"","voiceover_audio":None,"voiceover_duration":None,"voiceover_profile_generated":"","music_bed_audio":None,"music_mood":"Auto (reference/scene)","production_pack":None,"storyboard":{"scenes":[]},"images":[],"video":None,"thumbnail":None,"sources":[],"research_query":"",
-      "commander_approved":False,"commander_checkbox":False,"commander_approved_script":"","reference_style":None,"reference_url":"","reference_analysis":None,"api_key":configured_api_key(),"ai_provider":"Gemini","ai_model":PROVIDERS["Gemini"]["default_model"],"page":"Command Center"}
+      "commander_approved":False,"commander_checkbox":False,"commander_approved_script":"","reference_style":None,"reference_url":"","reference_analysis":None,"analytics_data":None,"analytics_learnings":"","api_key":configured_api_key(),"ai_provider":"Gemini","ai_model":PROVIDERS["Gemini"]["default_model"],"page":"Command Center"}
     for k,v in defaults.items():
         if k not in st.session_state: st.session_state[k]=v
 init()
@@ -474,6 +475,41 @@ elif page=="Video Studio":
 elif page=="Publishing & Analytics":
     st.markdown('<div class="eyebrow">LAUNCHPAD + ORBIT ANALYST</div>',unsafe_allow_html=True)
     st.title("Publishing desk")
+    st.markdown("### Learn from your real post performance")
+    st.caption("Upload an exported CSV from Instagram, Facebook or YouTube Studio. ASTRA calculates metrics locally, then asks your connected AI model(s) to identify patterns and suggest experiments. No account login is required.")
+    analytics_file=st.file_uploader("Upload social analytics CSV",type=["csv"],key="social_analytics_csv")
+    if analytics_file is not None and st.button("Analyse uploaded performance",use_container_width=True):
+        try:
+            st.session_state.analytics_data=summarize_analytics_csv(analytics_file.getvalue())
+            st.session_state.analytics_learnings=""
+            st.success("Parsed "+str(st.session_state.analytics_data["totals"]["posts_analysed"])+" posts.")
+        except Exception as e:
+            st.error("Could not read analytics CSV: "+str(e))
+    if st.session_state.get("analytics_data"):
+        data=st.session_state.analytics_data
+        totals=data["totals"]
+        m1,m2,m3,m4=st.columns(4)
+        m1.metric("Posts analysed",totals["posts_analysed"])
+        m2.metric("Views",f'{totals.get("views",0):,.0f}')
+        m3.metric("Engagement rate",str(totals["engagement_rate_pct"])+"%")
+        m4.metric("Followers gained",f'{totals.get("followers_gained",0):,.0f}')
+        st.markdown("**Top posts by views/reach**")
+        st.dataframe(data["top_posts"],use_container_width=True,hide_index=True)
+        if st.button("Ask AI Council to learn from these results",use_container_width=True):
+            if not st.session_state.api_key:
+                st.error("Connect an AI provider first.")
+            else:
+                prompt="""You are ASTRA's social growth analyst. Analyse only the supplied aggregate and top-post CSV metrics. Identify evidence-backed patterns, limitations, what cannot be inferred, 5 next experiments, hook/format ideas, and a 7-day test plan. Distinguish correlation from causation. Never invent missing demographics, watch retention, posting time or algorithm facts. Write concise actionable guidance.\n\nDATA:\n"""+json.dumps({"totals":totals,"top_posts":data["top_posts"],"columns_detected":data["columns_detected"]},ensure_ascii=False)
+                try:
+                    with st.spinner("Comparing connected AI models..."):
+                        st.session_state.analytics_learnings=ask(st.session_state.api_key,prompt,0.35,1500,team_keys=team_keys,team_mode=team_mode)
+                    st.success("Performance learnings generated.")
+                except Exception as e:
+                    st.error("Analysis failed: "+str(e))
+        if st.session_state.get("analytics_learnings"):
+            st.markdown("### ASTRA performance learnings")
+            st.markdown(st.session_state.analytics_learnings)
+            st.download_button("Download performance learnings",data=st.session_state.analytics_learnings,file_name="astra_performance_learnings.txt")
     if st.session_state.pipeline:
         st.markdown(st.session_state.pipeline["launch"])
         st.divider(); st.markdown("### Social growth operating plan")
