@@ -140,10 +140,14 @@ def make_reel(script, title, storyboard, image_assets, voice_direction=""):
         return data
 
 
-def build_srt_captions(storyboard, words_per_minute=145):
+def build_srt_captions(storyboard, words_per_minute=145, script=None):
     """Build approximate scene-timed SRT captions from storyboard narration."""
-    scenes=storyboard.get("scenes",[]) if isinstance(storyboard,dict) else []
-    scenes=[s for s in scenes if isinstance(s,dict) and str(s.get("voiceover","")).strip()]
+    if script is not None:
+        narration=str(script).strip()
+        scenes=[{"voiceover":part.strip()} for part in re.split(r"(?<=[।.!?])\s+",narration) if part.strip()]
+    else:
+        scenes=storyboard.get("scenes",[]) if isinstance(storyboard,dict) else []
+        scenes=[s for s in scenes if isinstance(s,dict) and str(s.get("voiceover","")).strip()]
     if not scenes:
         return ""
     wpm=max(int(words_per_minute),80)
