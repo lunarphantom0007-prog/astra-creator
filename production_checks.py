@@ -7,7 +7,7 @@ def _words(text):
 
 
 def validate_production(script, storyboard, images=None, sources=None,
-                        commander_approved=False, video=None):
+                        commander_approved=False, video=None, approved_script=None):
     """Return actionable deterministic checks; this does not claim factual verification."""
     scenes = (storyboard or {}).get("scenes", [])
     images = images or []
@@ -74,10 +74,12 @@ def validate_production(script, storyboard, images=None, sources=None,
         else:
             add("pass", "Image licensing", "License metadata is present for selected images; confirm attribution and permitted use on each source page.")
 
-    if commander_approved:
-        add("pass", "COMMANDER approval", "Human approval recorded for this session.")
+    approval_is_current = bool(commander_approved and (approved_script is None or approved_script == script))
+    if approval_is_current:
+        add("pass", "COMMANDER approval", "Human approval recorded for the current narration text.")
     else:
-        add("error", "COMMANDER approval", "Review the script and COMMANDER report, then approve before rendering.")
+        detail = "Narration changed after approval. Review it and approve again." if commander_approved else "Review the script and COMMANDER report, then approve before rendering."
+        add("error", "COMMANDER approval", detail)
     if video:
         add("pass", "Rendered MP4", "A rendered video is available.")
     else:
