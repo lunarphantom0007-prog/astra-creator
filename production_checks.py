@@ -45,8 +45,8 @@ def validate_production(script, storyboard, images=None, sources=None,
         else:
             add("pass", "Motion prompts", "Every scene has a motion direction.")
 
-        script_text = re.sub(r"\\s+", " ", str(script or "").strip())
-        scene_text = re.sub(r"\\s+", " ", " ".join(str(scene.get("voiceover", "")) for scene in scenes).strip())
+        script_text = re.sub(r"\s+", " ", str(script or "").strip())
+        scene_text = re.sub(r"\s+", " ", " ".join(str(scene.get("voiceover", "")) for scene in scenes).strip())
         if script_text and scene_text and script_text == scene_text:
             add("pass", "Script/storyboard alignment", "Scene narration exactly matches the current edited script.")
         else:
