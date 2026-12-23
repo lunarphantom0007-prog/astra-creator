@@ -64,6 +64,13 @@ def _wrap(draw, txt, font, width):
     if line: lines.append(line)
     return lines
 
+
+def ken_burns_scale(elapsed, duration, zoom=0.045):
+    """Return a subtle deterministic zoom factor for a still-image scene."""
+    span=max(float(duration),0.001)
+    progress=min(max(float(elapsed)/span,0.0),1.0)
+    return 1.0 + max(0.0,min(float(zoom),0.12))*progress
+
 def make_reel(script, title, storyboard, image_assets, voice_direction=""):
     if not str(script).strip():
         raise ValueError("Narration is empty. Generate or enter a script before rendering.")
@@ -118,7 +125,12 @@ def make_reel(script, title, storyboard, image_assets, voice_direction=""):
                 draw.text((110,y),line,font=font,fill=(250,250,250),stroke_width=1,stroke_fill=(5,8,14)); y+=76
             draw.text((100,1740),f"STORY  {i+1:02d} / {len(scenes):02d}",font=small,fill=(210,220,235))
             p=root/f"scene_{i:02d}.jpg"; canvas.save(p,quality=90)
-            clips.append(ImageClip(str(p)).set_duration(scene_durations[i]))
+            scene_duration=scene_durations[i]
+            still=ImageClip(str(p)).set_duration(scene_duration)
+            # Gentle Ken Burns zoom keeps still-image reels from feeling static.
+            animated=still.resize(lambda t,d=scene_duration: ken_burns_scale(t,d))
+            animated=animated.crop(x_center=animated.w/2,y_center=animated.h/2,width=1080,height=1920)
+            clips.append(animated)
         video=concatenate_videoclips(clips,method="compose").set_audio(audio)
         out=root/"astra_reel.mp4"
         video.write_videofile(str(out),fps=24,codec="libx264",audio_codec="aac",logger=None)
