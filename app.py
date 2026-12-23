@@ -31,7 +31,7 @@ def configured_api_key():
 
 def init():
     defaults={"pipeline":None,"topic":"","topic_reason":"","niche":"Indian mythology","audience":"Indian audience, 35+",
-      "script":"","storyboard":{"scenes":[]},"images":[],"video":None,"thumbnail":None,"sources":[],"research_query":"",
+      "script":"","production_pack":None,"storyboard":{"scenes":[]},"images":[],"video":None,"thumbnail":None,"sources":[],"research_query":"",
       "commander_approved":False,"commander_checkbox":False,"commander_approved_script":"","api_key":configured_api_key(),"page":"Command Center"}
     for k,v in defaults.items():
         if k not in st.session_state: st.session_state[k]=v
@@ -156,6 +156,7 @@ if page=="Command Center":
                         st.session_state.commander_checkbox=False
                         st.session_state.commander_approved_script=""
                         st.session_state.video=None
+                        st.session_state.production_pack=None
                         st.session_state.thumbnail=None
                         st.session_state.images_by_scene={}
                         assets=[]
@@ -218,7 +219,7 @@ elif page=="Production Pipeline":
                       st.session_state.audience,getattr(st.session_state,"duration",75),sources)
                     st.session_state.pipeline=result; st.session_state.sources=sources
                     st.session_state.script=result["script"]; st.session_state.video_script_edit=result["script"]; st.session_state.storyboard=result["storyboard"]
-                    st.session_state.commander_approved=False; st.session_state.commander_checkbox=False; st.session_state.commander_approved_script=""; st.session_state.video=None; st.session_state.thumbnail=None
+                    st.session_state.commander_approved=False; st.session_state.commander_checkbox=False; st.session_state.commander_approved_script=""; st.session_state.video=None; st.session_state.production_pack=None; st.session_state.thumbnail=None
                     st.session_state.images=[]; st.session_state.images_by_scene={}
                 st.success("Agent workflow completed. Review each stage below.")
             except Exception as e: st.error(str(e))
@@ -328,8 +329,16 @@ elif page=="Publishing & Analytics":
         st.markdown(st.session_state.pipeline["launch"])
         st.divider(); st.markdown("### After publishing")
         st.markdown(st.session_state.pipeline["analytics"])
-        st.download_button("Download complete production pack (.zip)",data=make_project_bundle(),
-          file_name="astra_production_pack.zip",mime="application/zip",use_container_width=True)
+        if st.button("Prepare complete production pack (.ZIP)",use_container_width=True):
+            try:
+                with st.spinner("Collecting project files and selected Commons images..."):
+                    st.session_state.production_pack=make_project_bundle()
+                st.success("Production pack is ready.")
+            except Exception as e:
+                st.error("Could not prepare the production pack: "+str(e))
+        if st.session_state.get("production_pack"):
+            st.download_button("Download complete production pack (.ZIP)",data=st.session_state.production_pack,
+              file_name="astra_production_pack.zip",mime="application/zip",use_container_width=True)
     else: st.info("Run the Production Pipeline to generate captions and a measurement plan.")
     st.warning("ASTRA does not log into or publish to your social accounts. Upload the exported MP4 manually after your final review.")
 
