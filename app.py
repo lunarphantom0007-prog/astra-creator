@@ -105,8 +105,7 @@ if page=="Command Center":
             if not st.session_state.api_key: st.error("Add a Gemini API key in the sidebar to run the AI agents.")
             else:
                 try:
-                    media_error=None
-                    with st.spinner("ASTRA is finding a suitable topic if needed, researching, writing, building visuals and rendering your reel..."):
+                    with st.spinner("ASTRA is finding a suitable topic if needed, researching, writing and preparing scene visuals..."):
                         if not topic.strip():
                             leads=trend_ideas(niche,audience)
                             selected=choose_topic(st.session_state.api_key,niche,audience,leads)
@@ -130,13 +129,7 @@ if page=="Command Center":
                             matches=find_images(scene.get("visual_query",topic),1)
                             assets.append(matches[0] if matches else None)
                         st.session_state.images=assets
-                        try:
-                            st.session_state.video=make_reel(result["script"],topic,result["storyboard"],assets,result.get("voice",""))
-                        except Exception as media_exc:
-                            media_error=str(media_exc)
-                    st.success("ASTRA completed the research, script, storyboard and publishing pack.")
-                    if st.session_state.video: st.success("Your vertical MP4 is rendered and ready to preview or download.")
-                    elif media_error: st.warning(f"Script is ready, but video rendering needs another attempt: {media_error}")
+                    st.success("ASTRA completed research, script, storyboard and visual discovery. Review COMMANDER before building the MP4 in Video Studio.")
                 except Exception as e:
                     st.error(f"ASTRA could not complete this run: {e}")
     with right:
