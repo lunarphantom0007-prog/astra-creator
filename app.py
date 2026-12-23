@@ -1,243 +1,203 @@
-import os
-import re
-import tempfile
-from pathlib import Path
-
 import streamlit as st
+import json, os, re
+from astra_agents import run_pipeline, ROLES
+from research_engine import search_web, trend_ideas
+from media_engine import find_images, make_reel
 
-st.set_page_config(page_title="ASTRA Creator Studio", page_icon="✦", layout="wide")
-
-# ---- Visual system ----
+st.set_page_config(page_title="ASTRA Creator Studio",page_icon="✦",layout="wide")
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
-:root { --bg:#080b12; --panel:#111725; --line:#263247; --muted:#8b9ab2; --cyan:#73e0d2; --violet:#9b8cff; }
-.stApp { background: radial-gradient(ellipse at 15% 0%, #17223a 0%, #080b12 46%); color:#eef3fb; font-family:'DM Sans',sans-serif; }
-h1,h2,h3 { font-family:'Space Grotesk',sans-serif !important; letter-spacing:-.04em; }
-.block-container { padding-top:2rem; max-width:1440px; }
-section[data-testid="stSidebar"] { background:#0d1320; border-right:1px solid var(--line); }
-div[data-testid="stMetric"] { background:var(--panel); border:1px solid var(--line); padding:16px 18px; border-radius:16px; }
-.stButton>button { border-radius:11px; border:1px solid #3a5268; background:linear-gradient(110deg,#7be2d5,#9b8cff); color:#081018; font-weight:700; min-height:2.7rem; }
-.stTextInput input,.stTextArea textarea,.stSelectbox div[data-baseweb="select"] { background:#101827 !important; border-color:#2b3a50 !important; border-radius:10px !important; }
-.ast-card { background:linear-gradient(145deg,#141d2c,#0e1420); border:1px solid #27364c; border-radius:18px; padding:18px; min-height:120px; }
-.eyebrow { color:var(--cyan); font-size:11px; letter-spacing:.18em; font-weight:700; text-transform:uppercase; }
-.muted { color:var(--muted); }
-.agent { display:flex; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid #202c3e; }
-.pill { border:1px solid #34445b; color:#b8c8dc; padding:3px 8px; border-radius:30px; font-size:11px; white-space:nowrap; }
+.stApp{background:radial-gradient(ellipse at 10% 0%,#17243c 0%,#080b12 48%);color:#edf3fb;font-family:'DM Sans',sans-serif}
+h1,h2,h3{font-family:'Space Grotesk',sans-serif;letter-spacing:-.035em}
+.block-container{max-width:1440px;padding-top:2rem}
+section[data-testid="stSidebar"]{background:#0c1320;border-right:1px solid #26364c}
+div[data-testid="stMetric"]{background:#111a29;border:1px solid #2a3a51;padding:14px;border-radius:15px}
+.stButton>button,.stDownloadButton>button{background:linear-gradient(110deg,#76e3d4,#a496ff);color:#07111a;border:0;border-radius:11px;font-weight:700;min-height:2.7rem}
+.astcard{background:linear-gradient(145deg,#141e2d,#0d1420);border:1px solid #2a3a51;border-radius:16px;padding:17px}
+.eyebrow{color:#76e3d4;letter-spacing:.17em;font-size:11px;font-weight:700}
+.muted{color:#94a4bb}
 </style>
-""", unsafe_allow_html=True)
+""",unsafe_allow_html=True)
 
-AGENTS = [
-    ("NOVA SCOUT", "Trend & topic discovery", "Finds promising subjects"),
-    ("ECHO WATCH", "Audience & competitor signals", "Maps hooks and formats"),
-    ("PULSE STRATEGIST", "Idea selection", "Scores ideas for the audience"),
-    ("KATHA WRITER", "Hindi scriptwriting", "Creates the narration"),
-    ("FRAME DIRECTOR", "Scene planning", "Breaks scripts into visual beats"),
-    ("SUR VOICE", "Voice production", "Creates Hindi narration audio"),
-    ("PIXEL MAKER", "Visual preparation", "Builds title and scene cards"),
-    ("CUTMASTER", "Video assembly", "Exports vertical MP4"),
-    ("SENTINEL QA", "Quality review", "Checks structure and obvious issues"),
-    ("COMMANDER", "Chief editor", "Reviews and approves the package"),
-    ("LAUNCHPAD", "Publishing desk", "Prepares platform-ready metadata"),
-    ("ORBIT ANALYST", "Performance review", "Tracks results after publishing"),
-]
-
-def gemini_script(api_key, topic, style, duration, audience):
-    import requests
-    prompt = f"""Write a compelling Hindi short-video narration for an Indian audience.
-Topic: {topic}
-Style: {style}
-Target duration: {duration} seconds
-Audience: {audience}
-Requirements: strong first-line hook, natural spoken Hindi, clear story flow, accurate cautious claims, no fabricated quotes or statistics, and a memorable ending. Return ONLY narration text, no headings, timestamps, camera directions, or markdown."""
-    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
-    response = requests.post(url, params={"key": api_key}, json={
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.8, "maxOutputTokens": 1200}
-    }, timeout=45)
-    response.raise_for_status()
-    data = response.json()
-    return data["candidates"][0]["content"]["parts"][0]["text"].strip()
-
-def fallback_script(topic):
-    return f"""क्या आपने कभी सोचा है कि {topic} के पीछे की असली कहानी क्या है?
-कई बार किसी घटना या विचार की सबसे दिलचस्प बात वही होती है, जो पहली नज़र में दिखाई नहीं देती।
-इसे समझने के लिए हमें इसके संदर्भ, इसके कारण और इससे मिलने वाली सीख—तीनों पर ध्यान देना होगा।
-यही वजह है कि {topic} आज भी लोगों की जिज्ञासा जगाता है।
-ऐसी कहानियाँ हमें सिर्फ जानकारी नहीं देतीं, बल्कि चीज़ों को नए नज़रिए से देखना भी सिखाती हैं।
-आपकी राय में इस कहानी का सबसे दिलचस्प पहलू क्या है?"""
-
-def split_scenes(script, max_scenes=7):
-    chunks = [x.strip() for x in re.split(r'(?<=[।!?])\s+', script) if x.strip()]
-    if len(chunks) <= max_scenes:
-        return chunks
-    size = (len(chunks) + max_scenes - 1) // max_scenes
-    return [" ".join(chunks[i:i+size]) for i in range(0, len(chunks), size)]
-
-def render_video(script, title):
-    from gtts import gTTS
-    from PIL import Image, ImageDraw, ImageFont
-    from moviepy.editor import ImageClip, AudioFileClip, concatenate_videoclips
-
-    scenes = split_scenes(script)
-    with tempfile.TemporaryDirectory() as temp:
-        temp = Path(temp)
-        audio_path = temp / "voice.mp3"
-        gTTS(text=script, lang="hi", slow=False).save(str(audio_path))
-        audio = AudioFileClip(str(audio_path))
-        duration = max(audio.duration, 1)
-        scene_duration = duration / max(len(scenes), 1)
-        clips = []
-        font_candidates = [
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-            "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf"
-        ]
-        font_path = next((p for p in font_candidates if os.path.exists(p)), None)
-        for i, scene in enumerate(scenes):
-            canvas = Image.new("RGB", (1080, 1920), (10, 16, 29))
-            draw = ImageDraw.Draw(canvas)
-            try:
-                title_font = ImageFont.truetype(font_path, 54) if font_path else ImageFont.load_default()
-                body_font = ImageFont.truetype(font_path, 48) if font_path else ImageFont.load_default()
-            except Exception:
-                title_font = body_font = ImageFont.load_default()
-            draw.rounded_rectangle((70, 90, 1010, 1830), radius=42, outline=(55, 78, 105), width=4)
-            draw.text((110, 150), "ASTRA  /  CREATOR STUDIO", font=title_font, fill=(115, 224, 210))
-            draw.line((110, 260, 970, 260), fill=(65, 82, 112), width=3)
-            draw.text((110, 360), title[:34], font=title_font, fill=(235, 240, 250))
-            words = scene.split()
-            lines, line = [], ""
-            for word in words:
-                test = (line + " " + word).strip()
-                if draw.textbbox((0, 0), test, font=body_font)[2] > 820:
-                    lines.append(line)
-                    line = word
-                else:
-                    line = test
-            if line:
-                lines.append(line)
-            y = 650
-            for ln in lines[:12]:
-                draw.text((110, y), ln, font=body_font, fill=(215, 225, 240))
-                y += 78
-            draw.text((110, 1690), f"SCENE {i+1:02d}  •  HINDI STORY", font=title_font, fill=(155, 169, 195))
-            img_path = temp / f"scene_{i}.jpg"
-            canvas.save(img_path, quality=92)
-            clips.append(ImageClip(str(img_path)).set_duration(scene_duration))
-        video = concatenate_videoclips(clips, method="compose").set_audio(audio)
-        output_path = temp / "astra_reel.mp4"
-        video.write_videofile(str(output_path), fps=24, codec="libx264", audio_codec="aac", logger=None)
-        result = output_path.read_bytes()
-        video.close()
-        audio.close()
-        for clip in clips:
-            clip.close()
-        return result
-
-if "script" not in st.session_state:
-    st.session_state.script = ""
-if "video_bytes" not in st.session_state:
-    st.session_state.video_bytes = None
+def init():
+    defaults={"pipeline":None,"topic":"","niche":"Indian history","audience":"Indian audience, 18–45",
+      "script":"","storyboard":{"scenes":[]},"images":[],"video":None,"sources":[],"research_query":"",
+      "commander_approved":False,"api_key":""}
+    for k,v in defaults.items():
+        if k not in st.session_state: st.session_state[k]=v
+init()
 
 with st.sidebar:
-    st.markdown("## ✦ ASTRA")
-    st.caption("CREATOR STUDIO  /  MVP")
-    page = st.radio("WORKSPACE", ["Command Center", "Create a Reel", "Agent Network", "Publishing Desk"])
+    st.markdown("# ✦ ASTRA")
+    st.caption("CREATOR STUDIO  /  EARLY ACCESS")
+    page=st.radio("WORKSPACE",["Command Center","Discover Ideas","Production Pipeline","Video Studio","Publishing & Analytics","Agent Network"])
     st.divider()
-    st.markdown("**System mode**")
-    st.markdown('<span class="pill">LOCAL WORKFLOW</span> <span class="pill">HUMAN APPROVAL</span>', unsafe_allow_html=True)
-    st.caption("Free-tier tools can have usage limits.")
+    st.markdown("**AI connection**")
+    key=st.text_input("Gemini API key",type="password",value=st.session_state.api_key,
+      help="Stored only in this browser session. Use Google's free-tier key if available.")
+    if key: st.session_state.api_key=key
+    st.caption("No paid API is called by ASTRA. Free provider quotas and availability apply.")
+    st.divider()
+    st.markdown('<span class="eyebrow">SYSTEM MODE</span>',unsafe_allow_html=True)
+    st.caption("Research → Create → Review → Export")
+    st.caption("Human publishing approval is ON")
 
-if page == "Command Center":
-    st.markdown('<div class="eyebrow">AUTONOMOUS CREATOR WORKFLOW</div>', unsafe_allow_html=True)
-    st.title("Your content command center.")
-    st.markdown('<p class="muted">One workspace to shape an idea, write a Hindi story, produce narration and assemble a vertical reel.</p>', unsafe_allow_html=True)
-    c1,c2,c3,c4 = st.columns(4)
-    c1.metric("Specialist roles", "12")
-    c2.metric("Current pipeline", "MVP")
-    c3.metric("Export format", "9:16 MP4")
-    c4.metric("Publishing", "Manual")
+if page=="Command Center":
+    st.markdown('<div class="eyebrow">AUTONOMOUS CREATOR WORKSPACE</div>',unsafe_allow_html=True)
+    st.title("Turn an idea into a finished reel.")
+    st.markdown('<p class="muted">ASTRA coordinates specialist AI stages, checks the story, builds a Hindi voiceover reel and prepares the publishing pack.</p>',unsafe_allow_html=True)
+    a,b,c,d=st.columns(4)
+    a.metric("Specialist roles",12); b.metric("AI workflow stages",9); c.metric("Video format","9:16"); d.metric("Publishing","Approval required")
     st.write("")
-    left,right = st.columns([1.35,1])
+    left,right=st.columns([1.25,1])
     with left:
-        st.markdown('<div class="ast-card"><div class="eyebrow">COMMANDER BRIEF</div><h3>From idea to ready-to-review reel</h3><p class="muted">Create a script, generate Hindi voiceover and assemble a simple text-scene video. COMMANDER is the review gate before anything is published.</p></div>', unsafe_allow_html=True)
-        st.markdown("### Start a production")
-        topic = st.text_input("What should the next reel be about?", placeholder="e.g. The forgotten story of Nalanda")
-        if st.button("Open reel studio", use_container_width=True):
-            st.session_state.topic = topic
-            st.session_state.page_jump = True
-            st.info("Open **Create a Reel** from the left menu to continue.")
+        st.markdown('<div class="astcard"><div class="eyebrow">COMMANDER CONTROL</div><h3>Production starts with one idea</h3><p class="muted">ASTRA researches available public sources, develops the angle, writes Hindi narration, creates a storyboard, runs QA and sends the package to COMMANDER.</p></div>',unsafe_allow_html=True)
+        st.markdown("### Quick start")
+        topic=st.text_input("Enter a topic",value=st.session_state.topic,placeholder="e.g. The lost university of Nalanda")
+        niche=st.selectbox("Content category",["Indian history","Indian mythology","Facts & mysteries","Business & money","Science & explainers","Biographies & success stories"],index=["Indian history","Indian mythology","Facts & mysteries","Business & money","Science & explainers","Biographies & success stories"].index(st.session_state.niche) if st.session_state.niche in ["Indian history","Indian mythology","Facts & mysteries","Business & money","Science & explainers","Biographies & success stories"] else 0)
+        audience=st.selectbox("Audience",["Indian audience, 18–45","Indian audience, 35+","Students & curious learners"])
+        duration=st.select_slider("Video duration",options=[45,60,75,90],value=75)
+        if st.button("Run ASTRA production pipeline",use_container_width=True):
+            st.session_state.topic=topic; st.session_state.niche=niche; st.session_state.audience=audience
+            st.session_state.duration=duration
+            if not topic.strip(): st.error("Enter a topic first.")
+            elif not st.session_state.api_key: st.error("Add a Gemini API key in the sidebar to run the AI agents.")
+            else: st.session_state.page="Production Pipeline"; st.rerun()
     with right:
-        st.markdown("### Pipeline")
-        for name, role, desc in AGENTS[:6]:
-            st.markdown(f'<div class="agent"><div><b>{name}</b><br><span class="muted">{role}</span></div><span class="pill">ROLE READY</span></div>', unsafe_allow_html=True)
-        st.caption("The specialist roster is defined; real multi-agent automation and live research integrations are future build stages.")
-
-elif page == "Create a Reel":
-    st.markdown('<div class="eyebrow">PRODUCTION WORKSPACE</div>', unsafe_allow_html=True)
-    st.title("Create your next reel")
-    st.caption("Hindi-first • 60–90 seconds • vertical 9:16")
-    with st.form("reel_form"):
-        topic = st.text_input("Topic / story", value=st.session_state.get("topic",""), placeholder="e.g. Why the Konark wheel is so remarkable")
-        a,b = st.columns(2)
-        with a:
-            style = st.selectbox("Story style", ["Mystery & curiosity", "Indian history", "Mythology", "Business & money", "Facts & explainers"])
-            duration = st.select_slider("Target duration", options=[45,60,75,90], value=75)
-        with b:
-            audience = st.selectbox("Audience", ["Indian audience, 18–45", "Indian audience, 35+", "Students & curious learners"])
-            api_key = st.text_input("Gemini API key (optional)", type="password", help="Use your own Google AI Studio key. Free-tier limits and availability are controlled by Google.")
-        submitted = st.form_submit_button("Generate Hindi script", use_container_width=True)
-    if submitted:
-        if not topic.strip():
-            st.error("Pehle topic likho.")
+        st.markdown("### Current production")
+        if st.session_state.pipeline:
+            st.success("Pipeline data available")
+            st.write("**Topic:**",st.session_state.topic)
+            st.write("**COMMANDER:**","Reviewed" if st.session_state.commander_approved else "Awaiting approval")
+            st.write("**Video:**","Ready" if st.session_state.video else "Not assembled")
         else:
-            with st.spinner("KATHA WRITER is drafting. COMMANDER review is next..."):
-                try:
-                    st.session_state.script = gemini_script(api_key.strip(), topic, style, duration, audience) if api_key.strip() else fallback_script(topic)
-                    st.session_state.video_bytes = None
-                    st.success("Script ready. Check it, edit if needed, then create the reel.")
-                except Exception as e:
-                    st.error(f"Script generation failed: {e}")
-    if st.session_state.script:
-        st.markdown("### Script editor")
-        st.session_state.script = st.text_area("Hindi narration", value=st.session_state.script, height=280)
-        st.markdown("### COMMANDER review")
-        approved = st.checkbox("I have reviewed this script and approve it for video assembly.")
-        if st.button("Build vertical reel", disabled=not approved, use_container_width=True):
-            try:
-                with st.spinner("SUR VOICE + CUTMASTER are assembling your reel..."):
-                    st.session_state.video_bytes = render_video(st.session_state.script, st.session_state.get("topic","ASTRA Reel"))
-                st.success("Video assembled. Preview and download below.")
-            except Exception as e:
-                st.error(f"Video creation failed: {e}. Try a shorter script or redeploy the app.")
-        if st.session_state.video_bytes:
-            st.video(st.session_state.video_bytes)
-            st.download_button("Download MP4", data=st.session_state.video_bytes, file_name="astra_reel.mp4", mime="video/mp4", use_container_width=True)
+            st.info("No production run yet. Start with a topic.")
+        st.markdown("### Workflow")
+        for name,role in ROLES:
+            st.markdown(f"**{name}**  ·  {role}")
 
-elif page == "Agent Network":
-    st.markdown('<div class="eyebrow">SPECIALIST NETWORK</div>', unsafe_allow_html=True)
-    st.title("12 roles. One COMMANDER.")
-    st.caption("This first release defines the team and workflow. These are role modules, not yet independently running AI agents.")
-    for i in range(0, len(AGENTS), 3):
-        cols = st.columns(3)
-        for col, item in zip(cols, AGENTS[i:i+3]):
-            name, role, desc = item
-            with col:
-                st.markdown(f'<div class="ast-card"><div class="eyebrow">SPECIALIST {i + 1}</div><h3>{name}</h3><b>{role}</b><p class="muted">{desc}</p><span class="pill">WORKFLOW ROLE</span></div>', unsafe_allow_html=True)
-        st.write("")
-    st.info("COMMANDER is the approval authority. Automatic agent-to-agent task execution, web research and persistent memory are planned for later stages.")
+elif page=="Discover Ideas":
+    st.markdown('<div class="eyebrow">NOVA SCOUT</div>',unsafe_allow_html=True)
+    st.title("Discover story opportunities")
+    niche=st.selectbox("Choose a niche",["Indian history","Indian mythology","Facts & mysteries","Business & money","Science & explainers","Biographies & success stories"])
+    audience=st.selectbox("Target audience",["Indian audience, 18–45","Indian audience, 35+","Students & curious learners"])
+    if st.button("Find topic leads",use_container_width=True):
+        with st.spinner("Searching public sources for story leads..."):
+            st.session_state.idea_results=trend_ideas(niche,audience)
+    for i,item in enumerate(st.session_state.get("idea_results",[])):
+        with st.container(border=True):
+            st.markdown(f"**{item['title']}**")
+            st.write(item["body"])
+            st.caption(item["href"])
+            if st.button("Use this topic",key=f"idea_{i}"):
+                st.session_state.topic=item["title"]; st.session_state.niche=niche; st.session_state.page="Command Center"; st.rerun()
+    st.caption("Search results are discovery leads, not verified facts or a live trend-ranking feed.")
+
+elif page=="Production Pipeline":
+    st.markdown('<div class="eyebrow">SPECIALIST AGENT EXECUTION</div>',unsafe_allow_html=True)
+    st.title("Production pipeline")
+    st.write(f"**Topic:** {st.session_state.topic or 'Not set'}")
+    if st.button("Run / rerun all AI stages",use_container_width=True):
+        if not st.session_state.topic.strip(): st.error("Set a topic in Command Center.")
+        elif not st.session_state.api_key: st.error("Add your Gemini key in the sidebar.")
+        else:
+            try:
+                with st.spinner("NOVA → ECHO → PULSE → KATHA → FRAME → SUR → SENTINEL → COMMANDER → LAUNCHPAD → ORBIT. This can take a few minutes."):
+                    q=f"{st.session_state.topic} {st.session_state.niche} reliable sources"
+                    sources=search_web(q,8)
+                    result=run_pipeline(st.session_state.api_key,st.session_state.topic,st.session_state.niche,
+                      st.session_state.audience,getattr(st.session_state,"duration",75),sources)
+                    st.session_state.pipeline=result; st.session_state.sources=sources
+                    st.session_state.script=result["script"]; st.session_state.storyboard=result["storyboard"]
+                    st.session_state.commander_approved=False; st.session_state.video=None
+                st.success("Agent workflow completed. Review each stage below.")
+            except Exception as e: st.error(str(e))
+    p=st.session_state.pipeline
+    if p:
+        tabs=st.tabs(["Research","Audience & Strategy","Hindi Script","Storyboard","QA & COMMANDER","Publishing pack","Analytics plan"])
+        with tabs[0]:
+            st.markdown(p["research"])
+            for s in st.session_state.sources:
+                st.markdown(f"- [{s['title']}]({s['href']})")
+        with tabs[1]: st.markdown("#### ECHO WATCH"); st.markdown(p["audience"]); st.divider(); st.markdown("#### PULSE STRATEGIST"); st.markdown(p["strategy"])
+        with tabs[2]:
+            st.session_state.script=st.text_area("Edit final narration",st.session_state.script,height=360)
+            st.caption("Edits here are used by the Video Studio.")
+        with tabs[3]:
+            for i,s in enumerate(st.session_state.storyboard.get("scenes",[]),1):
+                st.markdown(f"**Scene {i}** · {s.get('on_screen_text','')}")
+                st.write(s.get("voiceover",""))
+                st.caption("Visual: "+s.get("visual_query",""))
+        with tabs[4]:
+            st.markdown("#### SENTINEL QA"); st.markdown(p["qa"]); st.divider()
+            st.markdown("#### COMMANDER decision"); st.markdown(p["commander"])
+            st.session_state.commander_approved=st.checkbox("I reviewed the script and COMMANDER report; approve video assembly.",value=st.session_state.commander_approved)
+        with tabs[5]: st.markdown(p["launch"])
+        with tabs[6]: st.markdown(p["analytics"])
+        st.info("Important: research uses public search snippets where available. AI QA is not a substitute for primary-source verification. Publishing is not automatic.")
+
+elif page=="Video Studio":
+    st.markdown('<div class="eyebrow">PIXEL MAKER + SUR VOICE + CUTMASTER</div>',unsafe_allow_html=True)
+    st.title("Assemble the vertical reel")
+    if not st.session_state.script: st.warning("Run the Production Pipeline first.")
+    else:
+        st.text_area("Narration used for video",key="video_script_edit",value=st.session_state.script,height=220)
+        st.session_state.script=st.session_state.get("video_script_edit",st.session_state.script)
+        scenes=st.session_state.storyboard.get("scenes",[])
+        if scenes:
+            st.markdown("### Scene visuals")
+            for i,scene in enumerate(scenes):
+                query=scene.get("visual_query",st.session_state.topic)
+                if st.button(f"Find image for scene {i+1}: {query[:65]}",key=f"imgsearch{i}"):
+                    st.session_state.images_by_scene=st.session_state.get("images_by_scene",{})
+                    st.session_state.images_by_scene[i]=find_images(query,5)
+                options=st.session_state.get("images_by_scene",{}).get(i,[])
+                if options:
+                    chosen=st.selectbox("Choose a Wikimedia Commons image",range(len(options)),
+                      format_func=lambda x:options[x]["title"],key=f"imgchoice{i}")
+                    if st.button("Use selected image",key=f"useimg{i}"):
+                        assets=st.session_state.images
+                        while len(assets)<=i: assets.append(None)
+                        assets[i]=options[chosen]; st.session_state.images=assets
+                    if st.session_state.images and len(st.session_state.images)>i and st.session_state.images[i]:
+                        st.caption("Selected: "+st.session_state.images[i]["title"]+" · "+st.session_state.images[i]["license"])
+        st.markdown("### COMMANDER gate")
+        st.write("Approval:", "Granted" if st.session_state.commander_approved else "Not yet granted")
+        if st.button("Build MP4 reel",disabled=not st.session_state.commander_approved,use_container_width=True):
+            try:
+                with st.spinner("Creating Hindi narration and rendering 1080×1920 MP4..."):
+                    st.session_state.video=make_reel(st.session_state.script,st.session_state.topic,
+                      st.session_state.storyboard,st.session_state.images)
+                st.success("Reel rendered successfully.")
+            except Exception as e: st.error(f"Render failed: {e}")
+        if st.session_state.video:
+            st.video(st.session_state.video)
+            st.download_button("Download finished MP4",st.session_state.video,"astra_reel.mp4","video/mp4",use_container_width=True)
+            st.markdown("### Image credits")
+            for asset in st.session_state.images:
+                if asset: st.write(f"{asset['title']} — {asset['license']} — {asset['page']}")
+
+elif page=="Publishing & Analytics":
+    st.markdown('<div class="eyebrow">LAUNCHPAD + ORBIT ANALYST</div>',unsafe_allow_html=True)
+    st.title("Publishing desk")
+    if st.session_state.pipeline:
+        st.markdown(st.session_state.pipeline["launch"])
+        st.divider(); st.markdown("### After publishing")
+        st.markdown(st.session_state.pipeline["analytics"])
+    else: st.info("Run the Production Pipeline to generate captions and a measurement plan.")
+    st.warning("ASTRA does not log into or publish to your social accounts. Upload the exported MP4 manually after your final review.")
 
 else:
-    st.markdown('<div class="eyebrow">DISTRIBUTION</div>', unsafe_allow_html=True)
-    st.title("Publishing desk")
-    st.markdown("### Platform checklist")
-    for item in ["YouTube Shorts — title, description and hashtags", "Instagram Reels — caption and cover", "Facebook Reels — caption and audience"]:
-        st.checkbox(item, value=False, disabled=True)
-    st.warning("Direct publishing is not connected in this MVP. Nothing is posted automatically. Review and upload the exported MP4 manually.")
-    st.markdown("### Next integrations")
-    st.write("- YouTube Data API (OAuth and channel permissions)")
-    st.write("- Meta publishing API (eligible Facebook Pages / Instagram professional accounts)")
-    st.write("- Analytics ingestion and ORBIT performance reports")
+    st.markdown('<div class="eyebrow">AGENT NETWORK</div>',unsafe_allow_html=True)
+    st.title("12 specialist roles. One COMMANDER.")
+    for i in range(0,len(ROLES),3):
+        cols=st.columns(3)
+        for col,(name,role) in zip(cols,ROLES[i:i+3]):
+            with col:
+                st.markdown(f'<div class="astcard"><div class="eyebrow">SPECIALIST {i+1}</div><h3>{name}</h3><p class="muted">{role}</p></div>',unsafe_allow_html=True)
+        st.write("")
+    st.info("These roles are now orchestrated as sequential specialist prompts through one Gemini model. They are not separately trained models or independent background agents.")
 
 st.divider()
-st.caption("ASTRA Creator Studio • Early MVP • Free services may have quotas, availability limits or usage restrictions.")
+st.caption("ASTRA Creator Studio · Free-first architecture · Provider quotas, search availability and TTS availability may vary.")
