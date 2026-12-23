@@ -90,6 +90,7 @@ if page=="Command Center":
         st.markdown('<div class="astcard"><div class="eyebrow">COMMANDER CONTROL</div><h3>Production starts with one idea</h3><p class="muted">ASTRA researches available public sources, develops the angle, writes Hindi narration, creates a storyboard, runs QA and sends the package to COMMANDER.</p></div>',unsafe_allow_html=True)
         st.markdown("### Quick start")
         topic=st.text_input("Enter a topic (leave blank for automatic topic selection)",value=st.session_state.topic,placeholder="e.g. The lost university of Nalanda")
+        st.caption("Leave blank: ASTRA will rank current India trends and niche research leads automatically.")
         niche=st.selectbox("Content category",["Indian history","Indian mythology","Facts & mysteries","Business & money","Science & explainers","Biographies & success stories"],index=["Indian history","Indian mythology","Facts & mysteries","Business & money","Science & explainers","Biographies & success stories"].index(st.session_state.niche) if st.session_state.niche in ["Indian history","Indian mythology","Facts & mysteries","Business & money","Science & explainers","Biographies & success stories"] else 0)
         audience=st.selectbox("Audience",["Indian audience, 18–45","Indian audience, 35+","Students & curious learners"],index=1)
         duration=st.select_slider("Video duration",options=[45,60,75,90],value=75)
