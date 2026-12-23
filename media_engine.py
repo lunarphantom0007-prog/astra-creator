@@ -1,5 +1,5 @@
 """Hindi TTS, Wikimedia Commons image discovery and vertical MP4 rendering."""
-import os, re, tempfile, textwrap
+import os, re, tempfile
 from pathlib import Path
 import requests
 
@@ -9,7 +9,7 @@ def find_images(query, limit=5):
       "iiurlwidth":1200,"format":"json"}
     try:
         r=requests.get("https://commons.wikimedia.org/w/api.php",params=params,
-          headers={"User-Agent":"ASTRA-Creator-Studio/0.3"},timeout=20)
+          headers={"User-Agent":"ASTRA-Creator-Studio/0.4 (image discovery)"},timeout=20)
         r.raise_for_status()
         pages=r.json().get("query",{}).get("pages",{})
         found=[]
@@ -21,6 +21,18 @@ def find_images(query, limit=5):
               "artist":(meta.get("Artist") or {}).get("value","")})
         return found
     except Exception: return []
+
+def allocate_scene_durations(total_duration, scenes):
+    """Allocate the full narration duration in proportion to scene word counts."""
+    if not scenes:
+        return []
+    total=max(float(total_duration),0.1)
+    weights=[max(len(str(scene.get("voiceover","")).split()),1) for scene in scenes]
+    weight_total=sum(weights)
+    durations=[total*(weight/weight_total) for weight in weights]
+    # Correct floating-point drift so the final cut ends exactly with the narration.
+    durations[-1]=max(total-sum(durations[:-1]),0.001)
+    return durations
 
 def _font(size):
     from PIL import ImageFont
@@ -50,20 +62,23 @@ def _wrap(draw, txt, font, width):
     return lines
 
 def make_reel(script, title, storyboard, image_assets, voice_direction=""):
+    if not str(script).strip():
+        raise ValueError("Narration is empty. Generate or enter a script before rendering.")
     from PIL import Image, ImageDraw, ImageFilter
     from gtts import gTTS
     from moviepy.editor import ImageClip, AudioFileClip, concatenate_videoclips
     scenes=storyboard.get("scenes",[]) if isinstance(storyboard,dict) else []
-    if not scenes: scenes=[{"voiceover":s,"visual_query":title,"on_screen_text":""}
-      for s in re.split(r"(?<=[।!?])\s+",script) if s.strip()]
+    if not scenes:
+        scenes=[{"voiceover":s,"visual_query":title,"on_screen_text":""}
+          for s in re.split(r"(?<=[।!?])\s+",script) if s.strip()]
+    if not scenes:
+        raise ValueError("No storyboard scenes are available to render.")
     with tempfile.TemporaryDirectory() as td:
         root=Path(td); audio_path=root/"voice.mp3"
         gTTS(text=script,lang="hi",slow=False).save(str(audio_path))
         audio=AudioFileClip(str(audio_path))
-        total=max(audio.duration,1)
-        weights=[max(len(str(scene.get("voiceover","")).split()),1) for scene in scenes]
-        weight_total=sum(weights) or len(scenes)
-        scene_durations=[total*(weight/weight_total) for weight in weights]
+        total=max(audio.duration,0.1)
+        scene_durations=allocate_scene_durations(total,scenes)
         clips=[]; font=_font(48); small=_font(30); title_font=_font(58)
         for i,scene in enumerate(scenes):
             canvas=Image.new("RGB",(1080,1920),(9,14,26))
