@@ -17,7 +17,7 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
       - name: Import application modules
-        run: python -c "import astra_agents, research_engine, media_engine; print('ASTRA modules imported successfully')"
+        run: python -c "import astra_agents, research_engine, media_engine, reference_engine, social_analytics, production_checks, storyboard_sync; print('ASTRA modules imported successfully')"
       - name: Smoke-test media dependencies
         run: python -c "from PIL import Image; from gtts import gTTS; from moviepy.editor import ImageClip, AudioFileClip, concatenate_videoclips; print('Media dependencies imported successfully')"
       - name: Run offline unit tests
