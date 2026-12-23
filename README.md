@@ -10,7 +10,7 @@ A free-first Hindi short-form content workflow for research, story development, 
 - JSON storyboard with Commons search terms plus consistent 2D illustration and image-to-video motion prompts for downstream animation tools.
 - QA report and COMMANDER approval gate.
 - Wikimedia Commons image discovery with source-page/license metadata.
-- One-click Quick Start: auto-select scene visuals, create Hindi gTTS voiceover and render a 1080×1920 MP4 with subtle Ken Burns zoom motion on still-image scenes.
+- Quick Start discovers topics, researches, writes the script, creates a storyboard and finds scene visuals. The user reviews COMMANDER before rendering a 1080×1920 MP4 with Hindi gTTS and subtle Ken Burns zoom motion.
 - Platform captions, hashtags and analytics measurement plan.
 - Downloadable ZIP production pack with script, storyboard, research, QA, captions, sources and rendered MP4 when available.
 - Defensive storyboard parsing/normalization, tested scene-to-audio timing allocation and tested Google Trends RSS parsing.
