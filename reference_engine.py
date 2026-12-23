@@ -70,8 +70,12 @@ Be precise about observable details. If timing cannot be measured, label it appr
 def download_public_reference(url):
     """Download a publicly accessible video with yt-dlp; never use login cookies or bypass access."""
     value=str(url or "").strip()
-    if not value.startswith("https://"):
-        raise ValueError("Use a public HTTPS Reel/video URL.")
+    from urllib.parse import urlparse
+    parsed=urlparse(value)
+    host=(parsed.hostname or "").lower()
+    allowed=("instagram.com","facebook.com","fb.watch","youtube.com","youtu.be","tiktok.com","x.com","twitter.com","reddit.com","v.redd.it")
+    if parsed.scheme!="https" or not any(host==domain or host.endswith("."+domain) for domain in allowed):
+        raise ValueError("Use a public HTTPS link from Instagram, Facebook, YouTube, TikTok, X or Reddit. Otherwise upload the video file.")
     try:
         import yt_dlp
     except ImportError as exc:
