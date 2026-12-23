@@ -1,6 +1,7 @@
 import unittest
 
-from astra_agents import parse_json
+from astra_agents import parse_json, normalize_storyboard
+from media_engine import allocate_scene_durations
 
 
 class ParseJsonTests(unittest.TestCase):
@@ -14,9 +15,40 @@ class ParseJsonTests(unittest.TestCase):
     def test_extracts_embedded_object(self):
         self.assertEqual(parse_json('Result: {"ok": true}'), {"ok": True})
 
+    def test_ignores_braces_in_leading_prose(self):
+        raw = 'Example {not json}; actual result: {"scenes": []}'
+        self.assertEqual(parse_json(raw), {"scenes": []})
+
     def test_rejects_non_json(self):
         with self.assertRaises(ValueError):
             parse_json("not a JSON storyboard")
+
+
+class StoryboardTests(unittest.TestCase):
+    def test_normalizes_incomplete_scene(self):
+        result = normalize_storyboard(
+            {"scenes": [{"voiceover": "Namaste", "visual_query": ""}, None]},
+            "Unused script", "Indian history"
+        )
+        self.assertEqual(len(result["scenes"]), 1)
+        self.assertEqual(result["scenes"][0]["visual_query"], "Indian history")
+
+    def test_falls_back_to_script_when_scenes_are_invalid(self):
+        result = normalize_storyboard({"scenes": [None]}, "Pehla vakya. Doosra vakya.", "History")
+        self.assertEqual(len(result["scenes"]), 2)
+
+
+class SceneTimingTests(unittest.TestCase):
+    def test_scene_durations_sum_to_audio_duration(self):
+        durations = allocate_scene_durations(60, [
+            {"voiceover": "one two three"},
+            {"voiceover": "one two"}
+        ])
+        self.assertAlmostEqual(sum(durations), 60)
+        self.assertAlmostEqual(durations[0] / durations[1], 3 / 2)
+
+    def test_empty_storyboard_has_no_durations(self):
+        self.assertEqual(allocate_scene_durations(60, []), [])
 
 
 if __name__ == "__main__":
