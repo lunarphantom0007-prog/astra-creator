@@ -1,7 +1,8 @@
-"""ASTRA multi-stage specialist workflow powered by Gemini Flash-Lite."""
-import json, re, requests, os
+"""ASTRA multi-stage specialist workflow powered by the selected AI provider."""
+import json, re, os
+from model_router import generate, PROVIDERS
 
-MODEL = os.getenv("ASTRA_GEMINI_MODEL", "gemini-3.5-flash-lite")
+DEFAULT_PROVIDER = os.getenv("ASTRA_AI_PROVIDER", "Gemini")
 ROLES = [
 ("NOVA SCOUT","Research and source discovery"),
 ("ECHO WATCH","Audience questions and hook patterns"),
@@ -18,26 +19,9 @@ ROLES = [
 ]
 
 def ask(api_key, prompt, temperature=0.45, max_tokens=1800):
-    if not api_key:
-        raise ValueError("Gemini API key missing. Add a free-tier key in the Settings panel.")
-    url=f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
-    r=requests.post(url,headers={"x-goog-api-key":api_key,"Content-Type":"application/json"},json={
-      "contents":[{"role":"user","parts":[{"text":prompt}]}],
-      "generationConfig":{"temperature":temperature,"maxOutputTokens":max_tokens}
-    },timeout=90)
-    if r.status_code>=400:
-        try: msg=r.json().get("error",{}).get("message",r.text)
-        except Exception: msg=r.text
-        raise RuntimeError(f"Gemini API ({r.status_code}): {msg[:500]}")
-    payload=r.json()
-    candidates=payload.get("candidates") or []
-    parts=(candidates[0].get("content") or {}).get("parts",[]) if candidates else []
-    answer="\n".join(p.get("text","") for p in parts if p.get("text")).strip()
-    if not answer:
-        reason=(candidates[0].get("finishReason") if candidates else None) or payload.get("promptFeedback",{}).get("blockReason")
-        detail=f" Finish reason: {reason}." if reason else ""
-        raise RuntimeError("Gemini returned no text."+detail+" Try again or check the prompt/API quota.")
-    return answer
+    provider = os.getenv("ASTRA_AI_PROVIDER", DEFAULT_PROVIDER)
+    model = os.getenv("ASTRA_AI_MODEL") or PROVIDERS.get(provider, PROVIDERS["Gemini"])["default_model"]
+    return generate(api_key, prompt, temperature, max_tokens, provider, model)
 
 def parse_json(raw):
     """Parse a JSON object even when the model wraps it in prose or Markdown."""
