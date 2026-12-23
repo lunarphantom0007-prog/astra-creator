@@ -17,6 +17,7 @@ A free-first Hindi short-form content workflow for research, story development, 
 - Platform captions, hashtags and analytics measurement plan.
 - Downloadable ZIP production pack with script, storyboard, research, QA, captions, sources, Hindi voiceover MP3, selected Commons scene images when available, rendered MP4 and cover thumbnail.
 - Deterministic pre-export checks for narration length, storyboard completeness/alignment, source links, scene visuals, image-license metadata, COMMANDER approval and rendered output. Results are included in the ZIP.
+- Editing narration in either the Pipeline or Video Studio automatically redistributes the new text across the existing scene cards while preserving each scene's visual and motion prompts.
 - Defensive storyboard parsing/normalization, tested scene-to-audio timing allocation and tested Google Trends RSS parsing.
 
 ## Free-tier requirements
