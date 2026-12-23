@@ -31,6 +31,19 @@ def _number(value):
     except ValueError:
         return None
 
+def _duration_seconds(value):
+    raw = str(value or "").strip()
+    if ":" in raw:
+        try:
+            parts = [float(part) for part in raw.split(":")]
+            if len(parts) == 2:
+                return parts[0] * 60 + parts[1]
+            if len(parts) == 3:
+                return parts[0] * 3600 + parts[1] * 60 + parts[2]
+        except ValueError:
+            return None
+    return _number(raw)
+
 def summarize_analytics_csv(content, max_rows=500):
     """Parse common Instagram/Facebook/YouTube export columns; ignore unrelated fields."""
     if isinstance(content, bytes):
@@ -59,7 +72,7 @@ def summarize_analytics_csv(content, max_rows=500):
         row = {}
         for metric, column in columns.items():
             value = raw.get(column, "")
-            row[metric] = str(value).strip()[:180] if metric in ("title", "platform", "date") else _number(value)
+            row[metric] = str(value).strip()[:180] if metric in ("title", "platform", "date") else (_duration_seconds(value) if metric == "avg_watch_seconds" else _number(value))
         if any(row.get(k) is not None for k in ("views", "reach")):
             rows.append(row)
     if not rows:
