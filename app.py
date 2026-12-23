@@ -114,7 +114,7 @@ def make_project_bundle():
 with st.sidebar:
     st.markdown("# ✦ ASTRA")
     st.caption("CREATOR STUDIO  /  EARLY ACCESS")
-    page=st.radio("WORKSPACE",["Command Center","Discover Ideas","Reference Reel Lab","Production Pipeline","Video Studio","Publishing & Analytics","Agent Network"],key="page")
+    page=st.radio("WORKSPACE",["Command Center","Discover Ideas","Reference Reel Lab","Production Pipeline","Video Studio","Publishing & Analytics","System Check","Agent Network"],key="page")
     st.divider()
     st.markdown("**AI model hub**")
     provider_names=list(PROVIDERS.keys())
@@ -529,6 +529,52 @@ elif page=="Publishing & Analytics":
               file_name="astra_production_pack.zip",mime="application/zip",use_container_width=True)
     else: st.info("Run the Production Pipeline to generate captions and a measurement plan.")
     st.warning("ASTRA prepares platform-specific content and a growth plan, but does not log into or publish to your social accounts. Direct publishing requires platform-approved OAuth/API access and your explicit authorization. CSV analytics are uploaded manually and are not a live account connection.")
+
+elif page=="System Check":
+    import sys, shutil, importlib.util, subprocess
+    st.markdown('<div class="eyebrow">RUNTIME DIAGNOSTICS</div>',unsafe_allow_html=True)
+    st.title("System Check")
+    st.caption("Check the current runtime before producing a reel. This page never displays API key values.")
+    checks=[]
+    for package in ["streamlit","requests","PIL","numpy","moviepy","gtts","edge_tts","ddgs","yt_dlp","imageio_ffmpeg"]:
+        try:
+            checks.append({"Component":package,"Status":"Available" if importlib.util.find_spec(package) else "Missing"})
+        except (ImportError,ValueError):
+            checks.append({"Component":package,"Status":"Missing"})
+    try:
+        import imageio_ffmpeg
+        ffmpeg_path=imageio_ffmpeg.get_ffmpeg_exe()
+        ffmpeg_status="Available · bundled FFmpeg"
+    except Exception:
+        ffmpeg_status="Not detected"
+    checks.append({"Component":"FFmpeg","Status":ffmpeg_status})
+    font_paths=["/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf","/usr/share/fonts/truetype/noto/NotoSansDevanagariUI-Regular.ttf"]
+    checks.append({"Component":"Hindi system font","Status":"Available" if any(os.path.exists(p) for p in font_paths) else "Fallback font / download on demand"})
+    secret_rows=[]
+    for name,config in PROVIDERS.items():
+        secret_rows.append({"Provider":name,"API key configured":"Yes" if (st.session_state.get("api_key_"+name) or configured_api_key(name)) else "No"})
+    st.markdown("### Runtime dependencies")
+    st.dataframe(checks,use_container_width=True,hide_index=True)
+    st.markdown("### AI provider credentials")
+    st.dataframe(secret_rows,use_container_width=True,hide_index=True)
+    st.info("A configured key does not guarantee that a provider account has quota, billing enabled, or access to the selected model. Use the sidebar connection test to verify a live provider.")
+    st.markdown("### Offline automated tests")
+    if st.button("Run ASTRA offline test suite",use_container_width=True):
+        try:
+            with st.spinner("Running unittest discovery..."):
+                result=subprocess.run([sys.executable,"-m","unittest","discover","-s","tests","-v"],capture_output=True,text=True,timeout=90)
+            if result.returncode==0:
+                st.success("All offline tests passed.")
+            else:
+                st.error("One or more offline tests failed.")
+            st.code((result.stdout+"\\n"+result.stderr)[-14000:])
+        except Exception as e:
+            st.error("Could not run the offline suite: "+str(e))
+    st.markdown("### Sample test data")
+    st.caption("Use the synthetic CSV below to test the Social Performance Learning workflow. It is not real creator analytics.")
+    sample_csv="platform,title,date,views,reach,likes,comments,shares,saves,followers gained,average watch time,retention\\nYouTube,Why Nalanda mattered,2026-12-01,12500,9800,920,84,240,315,46,31,68%\\nInstagram,The mystery of Ashoka,2026-12-03,8700,7200,680,52,190,280,31,27,61%\\nFacebook,The lost city story,2026-12-05,22100,18400,1750,210,520,640,118,34,72%\\nYouTube,Ancient India facts,2026-12-07,6400,5300,310,28,65,90,12,19,43%\\n"
+    st.download_button("Download sample analytics CSV",sample_csv,file_name="astra_social_analytics_demo.csv",mime="text/csv")
+    st.markdown("[Full testing and deployment guide](https://github.com/lunarphantom0007-prog/astra-creator/blob/main/TEST_AND_DEPLOY.md)")
 
 else:
     st.markdown('<div class="eyebrow">AGENT NETWORK</div>',unsafe_allow_html=True)
