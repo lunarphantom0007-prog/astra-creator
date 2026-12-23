@@ -14,6 +14,7 @@ A free-first Hindi short-form content workflow for research, story development, 
 - Vertical 1080×1920 cover-thumbnail generation and JPG export.
 - Platform captions, hashtags and analytics measurement plan.
 - Downloadable ZIP production pack with script, storyboard, research, QA, captions, sources and rendered MP4 and generated cover thumbnail when available.
+- Deterministic pre-export checks for narration length, storyboard completeness/alignment, source links, scene visuals, image-license metadata, COMMANDER approval and rendered output. Results are included in the ZIP.
 - Defensive storyboard parsing/normalization, tested scene-to-audio timing allocation and tested Google Trends RSS parsing.
 
 ## Free-tier requirements
