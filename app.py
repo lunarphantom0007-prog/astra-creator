@@ -4,7 +4,7 @@ from urllib.parse import urlparse
 import requests
 from astra_agents import run_pipeline, ROLES, choose_topic, ask
 from research_engine import search_web, trend_ideas
-from media_engine import find_images, make_reel, build_srt_captions, make_thumbnail, make_voiceover_mp3, audio_duration_seconds
+from media_engine import find_images, make_reel, build_srt_captions, make_thumbnail, make_voiceover_mp3, audio_duration_seconds, make_original_music_bed
 from production_checks import validate_production
 from storyboard_sync import sync_storyboard_narration
 from reference_engine import analyze_reference_video, download_public_reference
@@ -33,7 +33,7 @@ def configured_api_key():
 
 def init():
     defaults={"pipeline":None,"topic":"","topic_reason":"","niche":"Indian mythology","audience":"Indian audience, 35+",
-      "script":"","voiceover_audio":None,"voiceover_duration":None,"production_pack":None,"storyboard":{"scenes":[]},"images":[],"video":None,"thumbnail":None,"sources":[],"research_query":"",
+      "script":"","voiceover_audio":None,"voiceover_duration":None,"voiceover_profile_generated":"","music_bed_audio":None,"music_mood":"Auto (reference/scene)","production_pack":None,"storyboard":{"scenes":[]},"images":[],"video":None,"thumbnail":None,"sources":[],"research_query":"",
       "commander_approved":False,"commander_checkbox":False,"commander_approved_script":"","reference_style":None,"reference_url":"","reference_analysis":None,"api_key":configured_api_key(),"page":"Command Center"}
     for k,v in defaults.items():
         if k not in st.session_state: st.session_state[k]=v
@@ -73,6 +73,8 @@ def make_project_bundle():
     }
     if st.session_state.voiceover_audio:
         files["hindi_voiceover.mp3"]=st.session_state.voiceover_audio
+    if st.session_state.get("music_bed_audio"):
+        files["original_background_music.wav"]=st.session_state.music_bed_audio
     if st.session_state.video:
         files['finished_reel.mp4']=st.session_state.video
     if st.session_state.thumbnail:
@@ -349,20 +351,43 @@ elif page=="Video Studio":
                         assets[i]=options[chosen]; st.session_state.images=assets; st.session_state.production_pack=None
                     if st.session_state.images and len(st.session_state.images)>i and st.session_state.images[i]:
                         st.caption("Selected: "+st.session_state.images[i]["title"]+" · "+st.session_state.images[i]["license"])
+        st.markdown("### Storyteller voice")
+        voice_choice=st.selectbox("Hindi narration voice",["Madhur - warm male storyteller","Swara - expressive female storyteller"],key="voice_choice")
+        voice_config={"Madhur - warm male storyteller":{"voice":"hi-IN-MadhurNeural","rate":"-8%","pitch":"-2Hz"},
+          "Swara - expressive female storyteller":{"voice":"hi-IN-SwaraNeural","rate":"-6%","pitch":"+0Hz"}}
+        selected_voice=voice_config[voice_choice]
+        if st.session_state.get("voiceover_profile_generated") and st.session_state.voiceover_profile_generated!=voice_choice:
+            st.session_state.voiceover_audio=None
+            st.session_state.voiceover_duration=None
+        st.caption("Neural Indian Hindi storyteller voice. If unavailable, ASTRA falls back to standard Hindi TTS.")
+        st.markdown("### Background score")
+        music_choice=st.selectbox("Original background music mood",["Auto (reference/scene)","Cinematic mystery","Epic history","Emotional storytelling","Devotional and serene","Hopeful and uplifting"],key="music_mood")
+        if st.session_state.get("reference_style"):
+            st.caption("Reference-reel sound mood can guide Auto mode.")
         st.markdown("### COMMANDER gate")
         approval_current=bool(st.session_state.commander_approved and st.session_state.get("commander_approved_script")==st.session_state.script)
         st.write("Approval:", "Granted for current script" if approval_current else ("Expired — script changed; uncheck and recheck approval in QA tab" if st.session_state.commander_approved else "Not yet granted"))
         if st.button("Build MP4 reel",disabled=not approval_current,use_container_width=True):
             try:
                 with st.spinner("Creating Hindi narration and rendering 1080×1920 MP4..."):
-                    if not st.session_state.voiceover_audio:
-                        st.session_state.voiceover_audio=make_voiceover_mp3(st.session_state.script)
+                    if not st.session_state.voiceover_audio or st.session_state.get("voiceover_profile_generated")!=voice_choice:
+                        st.session_state.voiceover_audio=make_voiceover_mp3(st.session_state.script,**selected_voice)
+                        st.session_state.voiceover_profile_generated=voice_choice
                         try: st.session_state.voiceover_duration=audio_duration_seconds(st.session_state.voiceover_audio)
                         except Exception: st.session_state.voiceover_duration=None
+                    ref_audio=(st.session_state.get("reference_style") or {}).get("audio_design",{})
+                    mood=ref_audio.get("music_mood","cinematic mystery") if music_choice.startswith("Auto") and isinstance(ref_audio,dict) else music_choice
+                    if music_choice=="Epic history": mood="epic history"
+                    elif music_choice=="Emotional storytelling": mood="emotional storytelling"
+                    elif music_choice=="Devotional and serene": mood="devotional spiritual"
+                    elif music_choice=="Hopeful and uplifting": mood="hopeful uplifting"
+                    elif music_choice=="Cinematic mystery": mood="cinematic mystery"
+                    st.session_state.music_bed_audio=make_original_music_bed(st.session_state.voiceover_duration or 75,mood,len(st.session_state.storyboard.get("scenes",[])))
                     st.session_state.production_pack=None
                     st.session_state.video=make_reel(st.session_state.script,st.session_state.topic,
                       st.session_state.storyboard,st.session_state.images,
-                      (st.session_state.pipeline or {}).get("voice",""),voiceover_audio=st.session_state.voiceover_audio)
+                      (st.session_state.pipeline or {}).get("voice",""),voiceover_audio=st.session_state.voiceover_audio,
+                      background_music=st.session_state.music_bed_audio)
                 st.success("Reel rendered successfully.")
             except Exception as e: st.error(f"Render failed: {e}")
         st.markdown("### Cover thumbnail")
@@ -380,7 +405,8 @@ elif page=="Video Studio":
         if st.button("Generate / refresh Hindi voiceover MP3",use_container_width=True):
             try:
                 with st.spinner("Generating Hindi narration audio..."):
-                    st.session_state.voiceover_audio=make_voiceover_mp3(st.session_state.script)
+                    st.session_state.voiceover_audio=make_voiceover_mp3(st.session_state.script,**selected_voice)
+                    st.session_state.voiceover_profile_generated=voice_choice
                     try: st.session_state.voiceover_duration=audio_duration_seconds(st.session_state.voiceover_audio)
                     except Exception: st.session_state.voiceover_duration=None
                     st.session_state.production_pack=None
@@ -389,6 +415,8 @@ elif page=="Video Studio":
         if st.session_state.voiceover_audio:
             st.caption("Audio duration: {:.2f} seconds".format(st.session_state.voiceover_duration or 0))
             st.download_button("Download Hindi voiceover (.MP3)",st.session_state.voiceover_audio,"astra_voiceover_hi.mp3","audio/mpeg",use_container_width=True)
+        if st.session_state.get("music_bed_audio"):
+            st.download_button("Download original background score (.WAV)",st.session_state.music_bed_audio,"astra_original_music.wav","audio/wav",use_container_width=True)
         st.markdown("### Hindi subtitles")
         srt_data=build_srt_captions(st.session_state.storyboard, script=st.session_state.script, total_duration=st.session_state.get("voiceover_duration"))
         st.caption("Subtitle timing is aligned to the generated MP3 duration when available; sentence timing is still estimated.")
