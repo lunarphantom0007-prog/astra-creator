@@ -94,7 +94,8 @@ if page=="Command Center":
             elif not st.session_state.api_key: st.error("Add a Gemini API key in the sidebar to run the AI agents.")
             else:
                 try:
-                    with st.spinner("NOVA is researching, KATHA is writing, FRAME is storyboarding and SENTINEL is reviewing..."):
+                    media_error=None
+                    with st.spinner("ASTRA is researching, writing, building scene visuals, creating Hindi voiceover and rendering your reel..."):
                         sources=search_web(f"{topic} {niche} reliable sources",8)
                         result=run_pipeline(st.session_state.api_key,topic,niche,audience,duration,sources)
                         st.session_state.pipeline=result
@@ -103,7 +104,18 @@ if page=="Command Center":
                         st.session_state.storyboard=result["storyboard"]
                         st.session_state.commander_approved=False
                         st.session_state.video=None
-                    st.success("ASTRA finished the workflow. Open Production Pipeline to review every stage.")
+                        assets=[]
+                        for scene in result["storyboard"].get("scenes",[]):
+                            matches=find_images(scene.get("visual_query",topic),1)
+                            assets.append(matches[0] if matches else None)
+                        st.session_state.images=assets
+                        try:
+                            st.session_state.video=make_reel(result["script"],topic,result["storyboard"],assets,result.get("voice",""))
+                        except Exception as media_exc:
+                            media_error=str(media_exc)
+                    st.success("ASTRA completed the research, script, storyboard and publishing pack.")
+                    if st.session_state.video: st.success("Your vertical MP4 is rendered and ready to preview or download.")
+                    elif media_error: st.warning(f"Script is ready, but video rendering needs another attempt: {media_error}")
                 except Exception as e:
                     st.error(f"ASTRA could not complete this run: {e}")
     with right:
@@ -113,6 +125,9 @@ if page=="Command Center":
             st.write("**Topic:**",st.session_state.topic)
             st.write("**COMMANDER:**","Reviewed" if st.session_state.commander_approved else "Awaiting approval")
             st.write("**Video:**","Ready" if st.session_state.video else "Not assembled")
+            if st.session_state.video:
+                st.video(st.session_state.video)
+                st.download_button("Download finished MP4",st.session_state.video,"astra_reel.mp4","video/mp4",use_container_width=True)
         else:
             st.info("No production run yet. Start with a topic.")
         st.markdown("### Workflow")
