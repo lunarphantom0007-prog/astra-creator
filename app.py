@@ -64,8 +64,8 @@ def make_project_bundle():
       "sources.txt":"\n".join(f"{s.get('title','Source')} - {s.get('href','')}" for s in st.session_state.sources),
       "pre_export_checks.txt":"\n".join("[{}] {}: {}".format(item["level"].upper(),item["name"],item["detail"]) for item in validate_production(st.session_state.script, st.session_state.storyboard, st.session_state.images, st.session_state.sources, st.session_state.commander_approved, st.session_state.video, st.session_state.get("commander_approved_script"))),
       "image_credits.txt":"\n".join(
-        f"{asset.get('title','Image')} | Creator: {asset.get('artist') or 'See source page'} | License: {asset.get('license','Check source page')} | {asset.get('page','')}"
-        for asset in st.session_state.images if asset
+        f"Scene {i+1} | {asset.get('title','Image')} | Creator: {asset.get('artist') or 'See source page'} | License: {asset.get('license','Check source page')} | {asset.get('page','')}"
+        for i,asset in enumerate(st.session_state.images) if asset
       )
     }
     if st.session_state.voiceover_audio:
