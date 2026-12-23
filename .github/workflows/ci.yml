@@ -22,3 +22,5 @@ jobs:
         run: python -c "from PIL import Image; from gtts import gTTS; from moviepy.editor import ImageClip, AudioFileClip, concatenate_videoclips; print('Media dependencies imported successfully')"
       - name: Run offline unit tests
         run: python -m unittest discover -s tests -v
+      - name: Build Docker image
+        run: docker build --tag astra-creator:ci .
