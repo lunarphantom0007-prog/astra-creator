@@ -2,7 +2,7 @@ import streamlit as st
 import json, os, re, io, zipfile
 from urllib.parse import urlparse
 import requests
-from astra_agents import run_pipeline, ROLES, choose_topic, ask, configure_ai_team
+from astra_agents import run_pipeline, ROLES, choose_topic, ask
 from research_engine import search_web, trend_ideas
 from media_engine import find_images, make_reel, build_srt_captions, make_thumbnail, make_voiceover_mp3, audio_duration_seconds, make_original_music_bed
 from production_checks import validate_production
@@ -151,7 +151,6 @@ with st.sidebar:
                     key="team_key_"+team_provider)
                 if team_value: team_keys[team_provider]=team_value
                 st.caption(team_provider+" · "+team_config["default_model"])
-    configure_ai_team(team_keys,team_mode)
     st.caption("AI Council respects each provider's quotas, rate limits and billing. It cannot remove or bypass them. Reference video analysis currently still requires Gemini.")
     st.divider()
     st.markdown('<span class="eyebrow">SYSTEM MODE</span>',unsafe_allow_html=True)
@@ -190,7 +189,7 @@ if page=="Command Center":
                         else:
                             st.session_state.topic_reason=""
                         sources=search_web(f"{topic} {niche} reliable sources",8)
-                        result=run_pipeline(st.session_state.api_key,topic,niche,audience,duration,sources,st.session_state.get("reference_style"))
+                        result=run_pipeline(st.session_state.api_key,topic,niche,audience,duration,sources,st.session_state.get("reference_style"),team_keys=team_keys,team_mode=team_mode)
                         st.session_state.pipeline=result
                         st.session_state.sources=sources
                         st.session_state.script=result["script"]
