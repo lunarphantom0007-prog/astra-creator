@@ -55,19 +55,18 @@ def validate_production(script, storyboard, images=None, sources=None,
         else:
             add("warning", "Script/storyboard alignment", "Could not compare script and scene narration.")
 
-    if not sources:
-        add("warning", "Research sources", "No source links attached. Verify key claims from reliable primary sources.")
+    valid_sources = [source for source in sources if str(source.get("href", "")).startswith(("https://", "http://"))]
+    if not valid_sources:
+        add("warning", "Research sources", "No usable source URLs attached. Verify key claims from reliable primary sources.")
     else:
-        add("pass", "Research sources", f"{len(sources)} source link(s) attached; links still require manual verification.")
+        add("pass", "Research sources", f"{len(valid_sources)} source URL(s) attached; links still require manual verification.")
 
-    if not images or not any(images):
-        add("warning", "Scene visuals", "No scene images selected. Add suitable visuals before rendering.")
+    missing = [str(i + 1) for i in range(len(scenes)) if i >= len(images) or not images[i]]
+    if missing:
+        add("warning", "Scene visuals", "No image selected for scene(s): " + ", ".join(missing))
     else:
-        missing = [str(i + 1) for i, asset in enumerate(images) if not asset]
-        if missing:
-            add("warning", "Scene visuals", "No image selected for scene(s): " + ", ".join(missing))
-        else:
-            add("pass", "Scene visuals", f"{len(images)} scene image(s) selected.")
+        add("pass", "Scene visuals", f"{len(scenes)} scene image(s) selected.")
+    if images:
         no_license = [str(i + 1) for i, asset in enumerate(images) if asset and not asset.get("license")]
         if no_license:
             add("warning", "Image licensing", "License details missing for scene image(s): " + ", ".join(no_license) + ". Check each source page before use.")
