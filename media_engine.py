@@ -95,6 +95,62 @@ def make_voiceover_mp3(script, voice="hi-IN-MadhurNeural", rate="-8%", pitch="-2
     return data
 
 
+def make_original_music_bed(duration, mood="cinematic mystery", scene_count=7):
+    """Synthesize a royalty-safe original ambient bed and subtle transition whooshes."""
+    import io, wave
+    import numpy as np
+    seconds=max(float(duration),1.0)
+    sample_rate=22050
+    count=int(seconds*sample_rate)
+    t=np.arange(count,dtype=np.float32)/sample_rate
+    mood_text=str(mood or "").lower()
+    if any(word in mood_text for word in ("devotional","spiritual","sacred")):
+        notes=[110.0,164.81,220.0,329.63]
+    elif any(word in mood_text for word in ("uplift","hope","inspiring","victory")):
+        notes=[130.81,164.81,196.0,261.63]
+    elif any(word in mood_text for word in ("emotional","sad","reflective")):
+        notes=[110.0,130.81,164.81,196.0]
+    else:
+        notes=[73.42,110.0,146.83,220.0]
+    bed=np.zeros(count,dtype=np.float32)
+    for index,freq in enumerate(notes):
+        slow=0.62+0.24*np.sin(2*np.pi*(0.025+index*0.006)*t+index*1.3)
+        bed+=(0.10/(index+1)**0.45)*np.sin(2*np.pi*freq*t+0.08*np.sin(2*np.pi*0.07*t))*slow
+        bed+=(0.025/(index+1))*np.sin(2*np.pi*freq*2.01*t)
+    # Gentle low-frequency pulse to create forward movement without competing with speech.
+    beat_period=1.8 if any(w in mood_text for w in ("suspense","mystery","tense")) else 2.4
+    for start in np.arange(0,seconds,beat_period):
+        left=int(start*sample_rate)
+        length=min(int(0.34*sample_rate),count-left)
+        if length>0:
+            pulse_t=np.arange(length,dtype=np.float32)/sample_rate
+            envelope=np.exp(-pulse_t*9)
+            bed[left:left+length]+=0.12*np.sin(2*np.pi*55*pulse_t)*envelope
+    # Soft original transition swells at scene boundaries.
+    transitions=max(int(scene_count),1)
+    for scene in range(1,transitions):
+        start=seconds*scene/transitions
+        left=max(int((start-0.22)*sample_rate),0)
+        length=min(int(0.5*sample_rate),count-left)
+        if length>0:
+            swell_t=np.arange(length,dtype=np.float32)/sample_rate
+            envelope=np.sin(np.pi*np.clip(swell_t/0.5,0,1))**2
+            noise=np.sin(2*np.pi*(180+420*swell_t)*swell_t)
+            bed[left:left+length]+=0.025*noise*envelope
+    fade=min(int(1.2*sample_rate),count//3)
+    if fade>0:
+        bed[:fade]*=np.linspace(0,1,fade,dtype=np.float32)
+        bed[-fade:]*=np.linspace(1,0,fade,dtype=np.float32)
+    peak=float(np.max(np.abs(bed))) if count else 1.0
+    bed=np.clip(bed/(max(peak,0.001))*0.72,-1,1)
+    pcm=(bed*32767).astype("<i2")
+    output=io.BytesIO()
+    with wave.open(output,"wb") as wav:
+        wav.setnchannels(1); wav.setsampwidth(2); wav.setframerate(sample_rate)
+        wav.writeframes(pcm.tobytes())
+    return output.getvalue()
+
+
 def audio_duration_seconds(audio_bytes):
     """Read the exact duration of a generated audio file using MoviePy/FFmpeg."""
     from moviepy.editor import AudioFileClip
@@ -114,7 +170,7 @@ def ken_burns_scale(elapsed, duration, zoom=0.045):
     progress=min(max(float(elapsed)/span,0.0),1.0)
     return 1.0 + max(0.0,min(float(zoom),0.12))*progress
 
-def make_reel(script, title, storyboard, image_assets, voice_direction="", voiceover_audio=None):
+def make_reel(script, title, storyboard, image_assets, voice_direction="", voiceover_audio=None, background_music=None):
     if not str(script).strip():
         raise ValueError("Narration is empty. Generate or enter a script before rendering.")
     from PIL import Image, ImageDraw, ImageFilter
@@ -130,6 +186,13 @@ def make_reel(script, title, storyboard, image_assets, voice_direction="", voice
         audio_path.write_bytes(voiceover_audio if voiceover_audio else make_voiceover_mp3(script))
         audio=AudioFileClip(str(audio_path))
         total=max(audio.duration,0.1)
+        music_path=root/"original_music.wav"
+        if background_music is None:
+            background_music=make_original_music_bed(total,scene_count=len(scenes))
+        music_path.write_bytes(background_music)
+        music=AudioFileClip(str(music_path)).volumex(0.13).set_duration(total)
+        from moviepy.audio.AudioClip import CompositeAudioClip
+        mixed_audio=CompositeAudioClip([audio,music]).set_duration(total)
         scene_durations=allocate_scene_durations(total,scenes)
         clips=[]; font=_font(48); small=_font(30); title_font=_font(58)
         for i,scene in enumerate(scenes):
@@ -173,11 +236,11 @@ def make_reel(script, title, storyboard, image_assets, voice_direction="", voice
             animated=still.resize(lambda t,d=scene_duration: ken_burns_scale(t,d))
             animated=animated.crop(x_center=animated.w/2,y_center=animated.h/2,width=1080,height=1920)
             clips.append(animated)
-        video=concatenate_videoclips(clips,method="compose").set_audio(audio)
+        video=concatenate_videoclips(clips,method="compose").set_audio(mixed_audio)
         out=root/"astra_reel.mp4"
         video.write_videofile(str(out),fps=24,codec="libx264",audio_codec="aac",logger=None)
         data=out.read_bytes()
-        video.close(); audio.close()
+        video.close(); mixed_audio.close(); music.close(); audio.close()
         for c in clips: c.close()
         return data
 
