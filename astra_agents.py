@@ -72,6 +72,9 @@ def normalize_storyboard(storyboard, script, topic):
           "voiceover":voiceover,
           "visual_query":str(scene.get("visual_query") or topic).strip() or topic,
           "on_screen_text":str(scene.get("on_screen_text") or "").strip(),
+          "visual_prompt":str(scene.get("visual_prompt") or "").strip(),
+          "motion_prompt":str(scene.get("motion_prompt") or "").strip(),
+          "character_notes":str(scene.get("character_notes") or "").strip(),
           "duration_hint":scene.get("duration_hint",8)
         })
     if not scenes:
@@ -104,8 +107,9 @@ Research: {research}
 Use a powerful first 2 lines, natural spoken Hindi, short sentences, clear story progression and memorable ending. Keep facts within evidence; no invented quotes or statistics. No headings, timestamps or visual directions. Aim for {int(duration*2.0)}-{int(duration*2.5)} words. Output narration only.""",0.75,1800)
     storyboard_raw=ask(api_key,f"""FRAME DIRECTOR: convert this Hindi narration into a practical visual storyboard.
 {script}
-Return valid JSON only: {{"scenes":[{{"voiceover":"exact narration segment","visual_query":"specific English image search phrase","on_screen_text":"short Hindi phrase","duration_hint":8}}]}}
-Create 6-9 scenes, preserve narration order, keep each visual query concrete.""",0.2,1600)
+Return valid JSON only:
+{"scenes":[{"voiceover":"exact narration segment","visual_query":"short English image search phrase for Commons","visual_prompt":"detailed image-generation prompt for one 9:16 frame","motion_prompt":"simple 4-6 second image-to-video motion direction","character_notes":"recurring character and costume continuity notes","on_screen_text":"short Hindi phrase","duration_hint":8}]}
+Create 6-9 scenes and preserve narration order. For Indian mythology and history, use a coherent 2D flat-vector illustrated puppet-animation look with Indian visual motifs, consistent character design, expressive but respectful faces, layered backgrounds and clean readable silhouettes. Keep recurring characters visually consistent across scenes. For other niches, choose a fitting consistent visual style. Each visual_prompt must describe composition, lighting, subject and background; no embedded lettering or watermarks. Each motion_prompt must describe restrained camera movement and one or two natural movements only, suitable for image-to-video tools. Keep every visual query concrete.""",0.2,1600)
     storyboard=normalize_storyboard(parse_json(storyboard_raw),script,topic)
     voice=ask(api_key,f"""SUR VOICE: give concise Hindi voice direction for this narration. Specify pace, tone, pauses and pronunciation cautions. Do not rewrite it.
 {script}""",0.35,450)
