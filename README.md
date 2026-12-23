@@ -10,7 +10,7 @@ A free-first Hindi short-form content workflow for research, story development, 
 - JSON storyboard with Commons search terms plus consistent 2D illustration and image-to-video motion prompts for downstream animation tools.
 - QA report and COMMANDER approval gate.
 - Wikimedia Commons image discovery with source-page/license metadata.
-- One-click Quick Start: auto-select scene visuals, create Hindi gTTS voiceover and render a 1080×1920 MP4.
+- One-click Quick Start: auto-select scene visuals, create Hindi gTTS voiceover and render a 1080×1920 MP4 with subtle Ken Burns zoom motion on still-image scenes.
 - Platform captions, hashtags and analytics measurement plan.
 - Downloadable ZIP production pack with script, storyboard, research, QA, captions, sources and rendered MP4 when available.
 - Defensive storyboard parsing/normalization, tested scene-to-audio timing allocation and tested Google Trends RSS parsing.
@@ -25,7 +25,7 @@ The app itself is open-source. To run AI agent calls, provide a Google Gemini AP
 
 ## Honest limitations
 
-This is an orchestrated workflow using one Gemini model for different specialist roles, not 12 separately trained models or autonomous background agents. Research snippets are leads and do not constitute independent fact verification. Image results are discovered from Wikimedia Commons; check the source page and license before use. The video uses still images/text cards plus Hindi TTS, not generated cinematic footage. Direct Instagram, Facebook and YouTube publishing is not connected; upload manually after approval.
+This is an orchestrated workflow using one Gemini model for different specialist roles, not 12 separately trained models or autonomous background agents. Research snippets are leads and do not constitute independent fact verification. Image results are discovered from Wikimedia Commons; check the source page and license before use. The video uses still images/text cards plus Hindi TTS and subtle Ken Burns camera motion; it is not generated cinematic footage or true character animation. Direct Instagram, Facebook and YouTube publishing is not connected; upload manually after approval.
 
 ## Local run
 
