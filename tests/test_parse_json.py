@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from astra_agents import parse_json, normalize_storyboard, run_pipeline, choose_topic
-from media_engine import allocate_scene_durations
+from media_engine import allocate_scene_durations, build_srt_captions
 from research_engine import parse_google_trends_rss
 
 
@@ -113,6 +113,18 @@ class SceneTimingTests(unittest.TestCase):
 
     def test_empty_storyboard_has_no_durations(self):
         self.assertEqual(allocate_scene_durations(60, []), [])
+
+    def test_srt_has_ordered_entries_and_timestamp_ranges(self):
+        srt = build_srt_captions({"scenes":[
+            {"voiceover":"पहला वाक्य। दूसरा वाक्य!"},
+            {"voiceover":"तीसरा वाक्य।"}
+        ]})
+        self.assertIn("1\n00:00:00,000 -->", srt)
+        self.assertIn("2\n", srt)
+        self.assertIn("तीसरा वाक्य।", srt)
+
+    def test_empty_srt_for_empty_storyboard(self):
+        self.assertEqual(build_srt_captions({"scenes":[]}), "")
 
 
 if __name__ == "__main__":
