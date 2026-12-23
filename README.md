@@ -4,7 +4,8 @@ A free-first Hindi short-form content workflow for research, story development, 
 
 ## Implemented in this build
 
-- 12 named workflow roles: 10 sequential Gemini text stages plus local visual planning and media assembly operations.
+- 12 named workflow roles: 10 sequential AI text stages through a provider-neutral gateway plus local visual planning and media assembly operations.
+- AI Model Hub: choose Gemini, OpenAI/ChatGPT, Claude (Anthropic), DeepSeek, Groq, OpenRouter or Mistral, then select an available model from the built-in list. Each provider uses its official API and its own key; no model weights or proprietary systems are copied.
 - Live Google Trends India RSS discovery plus niche-specific DuckDuckGo search with a Wikipedia API fallback.
 - Research brief, audience insight, angle selection and Hindi narration.
 - JSON storyboard with Commons search terms plus consistent 2D illustration and image-to-video motion prompts for downstream animation tools.
@@ -25,7 +26,7 @@ A free-first Hindi short-form content workflow for research, story development, 
 
 ## Free-tier requirements
 
-The app itself is open-source. To run AI agent calls, provide a Google Gemini API key in the sidebar. ASTRA defaults to `gemini-3.5-flash-lite` as its free-first model; advanced users can override it with the `ASTRA_GEMINI_MODEL` environment variable. Google controls free-tier eligibility, rate limits, model availability and quotas. Public search, Wikimedia Commons and gTTS are external services and may be rate-limited or unavailable. There is no promise of unlimited free usage.
+The app itself is open-source. To run AI agent calls, choose a provider and provide that provider's API key in the sidebar. ASTRA includes model choices for Gemini, OpenAI/ChatGPT, Claude, DeepSeek, Groq, OpenRouter and Mistral. Provider access, free tiers, pricing, rate limits, model availability and quotas are controlled by each vendor; there is no promise of unlimited free usage. Reference video analysis currently uses Gemini and therefore needs a Gemini API key. Public search, Wikimedia Commons and TTS are external services and may be rate-limited or unavailable.
 
 ## Deploy free on Streamlit Community Cloud
 
@@ -33,7 +34,7 @@ The app itself is open-source. To run AI agent calls, provide a Google Gemini AP
 
 ## Honest limitations
 
-This is an orchestrated workflow using one Gemini model for 10 sequential text stages, not 12 separately trained models or autonomous background agents. Pixel Maker and Cutmaster are local visual-planning and media-assembly operations, not separate Gemini calls. Research snippets are leads and do not constitute independent fact verification. Image results are discovered from Wikimedia Commons; check the source page and license before use. The video uses still images/text cards plus Hindi TTS and subtle Ken Burns camera motion; it is not generated cinematic footage or true character animation. Reference Reel Lab analyzes public/uploaded reference clips but does not download private or login-gated content, clone a creator's voice, or reuse copyrighted music. Use licensed or original audio. Direct Instagram, Facebook and YouTube publishing is not connected; upload manually after approval.
+This is an orchestrated workflow using the selected provider/model for 10 sequential text stages, not 12 separately trained models or autonomous background agents. The app connects to official provider APIs; it does not clone, reproduce or bundle ChatGPT, Claude or other proprietary model weights. Pixel Maker and Cutmaster are local visual-planning and media-assembly operations, not separate Gemini calls. Research snippets are leads and do not constitute independent fact verification. Image results are discovered from Wikimedia Commons; check the source page and license before use. The video uses still images/text cards plus Hindi TTS and subtle Ken Burns camera motion; it is not generated cinematic footage or true character animation. Reference Reel Lab analyzes public/uploaded reference clips but does not download private or login-gated content, clone a creator's voice, or reuse copyrighted music. Use licensed or original audio. Direct Instagram, Facebook and YouTube publishing is not connected; upload manually after approval.
 
 ## Local run
 
