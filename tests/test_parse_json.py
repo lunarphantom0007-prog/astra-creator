@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from astra_agents import parse_json, normalize_storyboard, run_pipeline, choose_topic
-from media_engine import allocate_scene_durations, build_srt_captions
+from media_engine import allocate_scene_durations, build_srt_captions, ken_burns_scale
 from research_engine import parse_google_trends_rss
 
 
@@ -125,6 +125,12 @@ class SceneTimingTests(unittest.TestCase):
 
     def test_empty_srt_for_empty_storyboard(self):
         self.assertEqual(build_srt_captions({"scenes":[]}), "")
+
+    def test_ken_burns_zoom_is_bounded_and_progressive(self):
+        self.assertAlmostEqual(ken_burns_scale(0, 4), 1.0)
+        self.assertGreater(ken_burns_scale(2, 4), 1.0)
+        self.assertAlmostEqual(ken_burns_scale(4, 4), 1.045)
+        self.assertAlmostEqual(ken_burns_scale(8, 4), 1.045)
 
 
 if __name__ == "__main__":
