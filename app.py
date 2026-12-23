@@ -7,6 +7,7 @@ from research_engine import search_web, trend_ideas
 from media_engine import find_images, make_reel, build_srt_captions, make_thumbnail, make_voiceover_mp3, audio_duration_seconds
 from production_checks import validate_production
 from storyboard_sync import sync_storyboard_narration
+from reference_engine import analyze_reference_video
 
 st.set_page_config(page_title="ASTRA Creator Studio",page_icon="✦",layout="wide")
 st.markdown("""
@@ -33,7 +34,7 @@ def configured_api_key():
 def init():
     defaults={"pipeline":None,"topic":"","topic_reason":"","niche":"Indian mythology","audience":"Indian audience, 35+",
       "script":"","voiceover_audio":None,"voiceover_duration":None,"production_pack":None,"storyboard":{"scenes":[]},"images":[],"video":None,"thumbnail":None,"sources":[],"research_query":"",
-      "commander_approved":False,"commander_checkbox":False,"commander_approved_script":"","api_key":configured_api_key(),"page":"Command Center"}
+      "commander_approved":False,"commander_checkbox":False,"commander_approved_script":"","reference_style":None,"reference_url":"","reference_analysis":None,"api_key":configured_api_key(),"page":"Command Center"}
     for k,v in defaults.items():
         if k not in st.session_state: st.session_state[k]=v
 init()
@@ -104,7 +105,7 @@ def make_project_bundle():
 with st.sidebar:
     st.markdown("# ✦ ASTRA")
     st.caption("CREATOR STUDIO  /  EARLY ACCESS")
-    page=st.radio("WORKSPACE",["Command Center","Discover Ideas","Production Pipeline","Video Studio","Publishing & Analytics","Agent Network"],key="page")
+    page=st.radio("WORKSPACE",["Command Center","Discover Ideas","Reference Reel Lab","Production Pipeline","Video Studio","Publishing & Analytics","Agent Network"],key="page")
     st.divider()
     st.markdown("**AI connection**")
     key=st.text_input("Gemini API key",type="password",value=st.session_state.api_key,
@@ -158,7 +159,7 @@ if page=="Command Center":
                         else:
                             st.session_state.topic_reason=""
                         sources=search_web(f"{topic} {niche} reliable sources",8)
-                        result=run_pipeline(st.session_state.api_key,topic,niche,audience,duration,sources)
+                        result=run_pipeline(st.session_state.api_key,topic,niche,audience,duration,sources,st.session_state.get("reference_style"))
                         st.session_state.pipeline=result
                         st.session_state.sources=sources
                         st.session_state.script=result["script"]
@@ -217,6 +218,41 @@ elif page=="Discover Ideas":
                 st.session_state.topic=item["title"]; st.session_state.niche=niche; st.session_state.page="Command Center"; st.rerun()
     st.caption("Google Trends entries are current India search signals with approximate traffic buckets, not exact search counts. Niche web results are research leads, not verified facts or guaranteed viral rankings.")
 
+elif page=="Reference Reel Lab":
+    st.markdown('<div class="eyebrow">REFERENCE INTELLIGENCE</div>',unsafe_allow_html=True)
+    st.title("Reference Reel Lab")
+    st.write("Upload a short video to extract its editing grammar, captions, pacing, sound design, storytelling and retention techniques. ASTRA will use the blueprint when creating your next original reel.")
+    st.info("For full analysis, upload the actual video file. A social-media page URL alone may not expose its video stream to ASTRA. Limit: 20 MB; MP4, MOV, WebM or MPEG.")
+    reference_url=st.text_input("Reference Reel URL (optional)",value=st.session_state.get("reference_url",""),placeholder="https://www.instagram.com/reel/...")
+    st.session_state.reference_url=reference_url.strip()
+    uploaded=st.file_uploader("Upload reference reel",type=["mp4","mov","webm","mpeg"],help="Upload a video you are allowed to analyze. Keep it under 20 MB.")
+    if uploaded:
+        st.caption("Selected: {} · {:.1f} MB".format(uploaded.name,uploaded.size/1024/1024))
+    if st.button("Analyze reference reel",use_container_width=True,disabled=not bool(uploaded)):
+        try:
+            with st.spinner("Gemini is studying scenes, cuts, captions, narration and audio mood..."):
+                st.session_state.reference_analysis=analyze_reference_video(st.session_state.api_key,uploaded.getvalue(),uploaded.type or "video/mp4")
+                st.session_state.reference_style=st.session_state.reference_analysis
+                st.session_state.production_pack=None
+            st.success("Reference blueprint saved. The next ASTRA production run will use it.")
+        except Exception as e:
+            st.error("Reference analysis failed: "+str(e))
+    if st.session_state.get("reference_analysis"):
+        st.markdown("### Extracted creative blueprint")
+        blueprint=st.session_state.reference_analysis
+        for key,label in [("format_summary","Format"),("hook_pattern","Opening hook"),("story_structure","Story structure"),("pacing_and_editing","Editing and pacing"),("caption_design","Caption design"),("audio_design","Sound and music direction"),("visual_style","Visual language"),("retention_devices","Retention techniques"),("ending_and_cta","Ending and CTA"),("voice_direction_hindi","Hindi storyteller voice direction"),("music_search_brief","Music brief"),("original_reel_blueprint","Original scene blueprint"),("adaptation_rules","Adaptation rules"),("limitations","Analysis limitations")]:
+            if blueprint.get(key):
+                st.markdown("**"+label+"**")
+                st.write(blueprint[key])
+        st.download_button("Download reference blueprint (.JSON)",json.dumps(blueprint,ensure_ascii=False,indent=2),"astra_reference_blueprint.json","application/json",use_container_width=True)
+        if st.button("Clear reference style",use_container_width=True):
+            st.session_state.reference_style=None
+            st.session_state.reference_analysis=None
+            st.session_state.production_pack=None
+            st.rerun()
+    else:
+        st.caption("No reference style saved yet. Analyze a clip here before running the production pipeline.")
+
 elif page=="Production Pipeline":
     st.markdown('<div class="eyebrow">SPECIALIST AGENT EXECUTION</div>',unsafe_allow_html=True)
     st.title("Production pipeline")
@@ -230,7 +266,7 @@ elif page=="Production Pipeline":
                     q=f"{st.session_state.topic} {st.session_state.niche} reliable sources"
                     sources=search_web(q,8)
                     result=run_pipeline(st.session_state.api_key,st.session_state.topic,st.session_state.niche,
-                      st.session_state.audience,getattr(st.session_state,"duration",75),sources)
+                      st.session_state.audience,getattr(st.session_state,"duration",75),sources,st.session_state.get("reference_style"))
                     st.session_state.pipeline=result; st.session_state.sources=sources
                     st.session_state.script=result["script"]; st.session_state.video_script_edit=result["script"]; st.session_state.storyboard=result["storyboard"]
                     st.session_state.commander_approved=False; st.session_state.commander_checkbox=False; st.session_state.commander_approved_script=""; st.session_state.video=None; st.session_state.voiceover_audio=None; st.session_state.voiceover_duration=None; st.session_state.production_pack=None; st.session_state.thumbnail=None
