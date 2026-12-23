@@ -10,7 +10,7 @@ A free-first Hindi short-form content workflow for research, story development, 
 - JSON storyboard with per-scene visual search terms.
 - QA report and COMMANDER approval gate.
 - Wikimedia Commons image discovery with source-page/license metadata.
-- Hindi gTTS voiceover and 1080×1920 MP4 export.
+- One-click Quick Start: auto-select scene visuals, create Hindi gTTS voiceover and render a 1080×1920 MP4.
 - Platform captions, hashtags and analytics measurement plan.
 - Downloadable ZIP production pack with script, storyboard, research, QA, captions and sources.
 - Downloadable ZIP production pack with script, storyboard, research, QA, captions and sources.
