@@ -46,7 +46,7 @@ def make_project_bundle():
     p=st.session_state.pipeline or {}
     files={
       "hindi_script.txt":st.session_state.script or "",
-      "captions.srt":build_srt_captions(st.session_state.storyboard, script=st.session_state.script),
+      "captions.srt":build_srt_captions(st.session_state.storyboard, script=st.session_state.script, total_duration=st.session_state.get("voiceover_duration")),
       "topic_selection.txt":st.session_state.get("topic_reason","") or "Topic supplied manually.",
       "storyboard.json":json.dumps(st.session_state.storyboard,ensure_ascii=False,indent=2),
       "animation_prompts.txt":"\n\n".join(
@@ -303,7 +303,8 @@ elif page=="Video Studio":
                 with st.spinner("Creating Hindi narration and rendering 1080×1920 MP4..."):
                     if not st.session_state.voiceover_audio:
                         st.session_state.voiceover_audio=make_voiceover_mp3(st.session_state.script)
-                        st.session_state.voiceover_duration=audio_duration_seconds(st.session_state.voiceover_audio)
+                        try: st.session_state.voiceover_duration=audio_duration_seconds(st.session_state.voiceover_audio)
+                        except Exception: st.session_state.voiceover_duration=None
                     st.session_state.video=make_reel(st.session_state.script,st.session_state.topic,
                       st.session_state.storyboard,st.session_state.images,
                       (st.session_state.pipeline or {}).get("voice",""),voiceover_audio=st.session_state.voiceover_audio)
@@ -324,7 +325,8 @@ elif page=="Video Studio":
             try:
                 with st.spinner("Generating Hindi narration audio..."):
                     st.session_state.voiceover_audio=make_voiceover_mp3(st.session_state.script)
-                    st.session_state.voiceover_duration=audio_duration_seconds(st.session_state.voiceover_audio)
+                    try: st.session_state.voiceover_duration=audio_duration_seconds(st.session_state.voiceover_audio)
+                    except Exception: st.session_state.voiceover_duration=None
                 st.success("Hindi voiceover is ready.")
             except Exception as e: st.error("Voiceover generation failed: "+str(e))
         if st.session_state.voiceover_audio:
