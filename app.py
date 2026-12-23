@@ -302,8 +302,7 @@ elif page=="Video Studio":
             try:
                 with st.spinner("Creating Hindi narration and rendering 1080×1920 MP4..."):
                     if not st.session_state.voiceover_audio:
-                        st.session_state.production_pack=None
-                    st.session_state.voiceover_audio=make_voiceover_mp3(st.session_state.script)
+                        st.session_state.voiceover_audio=make_voiceover_mp3(st.session_state.script)
                         try: st.session_state.voiceover_duration=audio_duration_seconds(st.session_state.voiceover_audio)
                         except Exception: st.session_state.voiceover_duration=None
                     st.session_state.production_pack=None
@@ -330,6 +329,7 @@ elif page=="Video Studio":
                     st.session_state.voiceover_audio=make_voiceover_mp3(st.session_state.script)
                     try: st.session_state.voiceover_duration=audio_duration_seconds(st.session_state.voiceover_audio)
                     except Exception: st.session_state.voiceover_duration=None
+                    st.session_state.production_pack=None
                 st.success("Hindi voiceover is ready.")
             except Exception as e: st.error("Voiceover generation failed: "+str(e))
         if st.session_state.voiceover_audio:
