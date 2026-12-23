@@ -2,7 +2,7 @@ import streamlit as st
 import json, os, re, io, zipfile
 from urllib.parse import urlparse
 import requests
-from astra_agents import run_pipeline, ROLES, choose_topic
+from astra_agents import run_pipeline, ROLES, choose_topic, ask
 from research_engine import search_web, trend_ideas
 from media_engine import find_images, make_reel, build_srt_captions, make_thumbnail, make_voiceover_mp3, audio_duration_seconds
 from production_checks import validate_production
@@ -109,6 +109,15 @@ with st.sidebar:
     key=st.text_input("Gemini API key",type="password",value=st.session_state.api_key,
       help="Held only for this active app session and not written to disk. Use a free-tier key if your Google AI Studio project is eligible.")
     if key: st.session_state.api_key=key
+    if st.button("Test Gemini connection",use_container_width=True):
+        if not st.session_state.api_key: st.error("Add a Gemini API key first.")
+        else:
+            try:
+                with st.spinner("Checking Gemini API access..."):
+                    ping=ask(st.session_state.api_key,"Reply with exactly: ASTRA connected.",0.1,30)
+                st.success("Gemini connection is working.")
+                st.caption(ping)
+            except Exception as e: st.error("Gemini connection failed: "+str(e))
     st.markdown("[Get a Gemini API key](https://aistudio.google.com/app/apikey)")
     st.caption("No paid API is called by ASTRA. Free provider quotas and availability apply.")
     st.divider()
