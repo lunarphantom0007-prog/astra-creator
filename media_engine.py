@@ -170,3 +170,38 @@ def build_srt_captions(storyboard, words_per_minute=145, script=None):
             chunks.append(f"{len(chunks)+1}\n{stamp(cursor)} --> {stamp(cursor+part_duration)}\n{part}")
             cursor+=part_duration
     return "\n\n".join(chunks)+"\n"
+
+
+def make_thumbnail(title, image_asset=None):
+    """Create a vertical 1080x1920 cover image using an optional Commons visual."""
+    from PIL import Image, ImageDraw, ImageFilter
+    from io import BytesIO
+    canvas=Image.new("RGB",(1080,1920),(10,17,31))
+    if image_asset and image_asset.get("url"):
+        try:
+            response=requests.get(image_asset["url"],timeout=20)
+            response.raise_for_status()
+            bg=Image.open(BytesIO(response.content)).convert("RGB")
+            scale=max(1080/bg.width,1920/bg.height)
+            bg=bg.resize((int(bg.width*scale),int(bg.height*scale)))
+            left=(bg.width-1080)//2; top=(bg.height-1920)//2
+            canvas=bg.crop((left,top,left+1080,top+1920)).filter(ImageFilter.GaussianBlur(1))
+        except Exception:
+            pass
+    overlay=Image.new("RGBA",(1080,1920),(4,9,18,135))
+    canvas=Image.alpha_composite(canvas.convert("RGBA"),overlay).convert("RGB")
+    draw=ImageDraw.Draw(canvas)
+    draw.rounded_rectangle((62,75,1018,1845),radius=42,outline=(118,227,212),width=4)
+    draw.rounded_rectangle((100,230,580,310),radius=28,fill=(118,227,212))
+    draw.text((135,248),"ASTRA  •  STORY",font=_font(32),fill=(5,18,28))
+    font=_font(82)
+    lines=_wrap(draw,str(title or "एक अनसुनी कहानी"),font,850)
+    y=650
+    for line in lines[:5]:
+        draw.text((105,y),line,font=font,fill=(255,255,255),stroke_width=3,stroke_fill=(5,9,16))
+        y+=112
+    draw.line((105,1460,975,1460),fill=(118,227,212),width=5)
+    draw.text((105,1505),"इतिहास • रहस्य • अनकही कहानियाँ",font=_font(34),fill=(220,232,244))
+    output=BytesIO()
+    canvas.save(output,format="JPEG",quality=92,optimize=True)
+    return output.getvalue()
