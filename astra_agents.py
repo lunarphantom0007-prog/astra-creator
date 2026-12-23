@@ -3,13 +3,6 @@ import json, re, os
 from model_router import generate, generate_council, PROVIDERS
 
 DEFAULT_PROVIDER = os.getenv("ASTRA_AI_PROVIDER", "Gemini")
-ACTIVE_TEAM_KEYS = {}
-TEAM_MODE = False
-
-def configure_ai_team(team_keys=None, enabled=False):
-    global ACTIVE_TEAM_KEYS, TEAM_MODE
-    ACTIVE_TEAM_KEYS = {k:v for k,v in (team_keys or {}).items() if k in PROVIDERS and v}
-    TEAM_MODE = bool(enabled)
 ROLES = [
 ("NOVA SCOUT","Research and source discovery"),
 ("ECHO WATCH","Audience questions and hook patterns"),
@@ -25,11 +18,11 @@ ROLES = [
 ("ORBIT ANALYST","Post-publication measurement plan"),
 ]
 
-def ask(api_key, prompt, temperature=0.45, max_tokens=1800):
+def ask(api_key, prompt, temperature=0.45, max_tokens=1800, team_keys=None, team_mode=False):
     provider = os.getenv("ASTRA_AI_PROVIDER", DEFAULT_PROVIDER)
     model = os.getenv("ASTRA_AI_MODEL") or PROVIDERS.get(provider, PROVIDERS["Gemini"])["default_model"]
-    if TEAM_MODE and "Return valid JSON only" not in prompt and "Return JSON only" not in prompt:
-        keys=dict(ACTIVE_TEAM_KEYS)
+    if team_mode and "Return valid JSON only" not in prompt and "Return JSON only" not in prompt:
+        keys=dict(team_keys or {})
         if provider in PROVIDERS and api_key:
             keys[provider]=api_key
         return generate_council(keys,prompt,temperature,max_tokens,provider,model,max_members=3)
@@ -108,7 +101,9 @@ Choose a topic that is relevant to the niche and audience, has a clear story ang
         reason="Selected from niche-specific discovery leads because the AI ranking response was unavailable."
     return {"title":candidates[index].get("title","Untitled"),"reason":reason,"source":candidates[index].get("source","Discovery")}
 
-def run_pipeline(api_key, topic, niche, audience, duration, sources, reference_style=None):
+def run_pipeline(api_key, topic, niche, audience, duration, sources, reference_style=None, team_keys=None, team_mode=False):
+    def stage(prompt, temperature=0.45, max_tokens=1800):
+        return stage(prompt,temperature,max_tokens,team_keys=team_keys,team_mode=team_mode)
     src="\n".join(f"- {s.get('title')}: {s.get('body')} ({s.get('href')})" for s in sources[:8])
     if not src: src="No external sources were found. Flag uncertainty; do not invent facts."
     style_brief=json.dumps(reference_style,ensure_ascii=False)[:12000] if isinstance(reference_style,dict) and reference_style else "No reference reel supplied. Use ASTRA default visual and storytelling direction."
