@@ -170,7 +170,7 @@ def ken_burns_scale(elapsed, duration, zoom=0.045):
     progress=min(max(float(elapsed)/span,0.0),1.0)
     return 1.0 + max(0.0,min(float(zoom),0.12))*progress
 
-def make_reel(script, title, storyboard, image_assets, voice_direction="", voiceover_audio=None, background_music=None):
+def make_reel(script, title, storyboard, image_assets, voice_direction="", voiceover_audio=None, background_music=None, reference_style=None):
     if not str(script).strip():
         raise ValueError("Narration is empty. Generate or enter a script before rendering.")
     from PIL import Image, ImageDraw, ImageFilter
@@ -195,6 +195,18 @@ def make_reel(script, title, storyboard, image_assets, voice_direction="", voice
         mixed_audio=CompositeAudioClip([audio,music]).set_duration(total)
         scene_durations=allocate_scene_durations(total,scenes)
         clips=[]; font=_font(48); small=_font(30); title_font=_font(58)
+        reference_style=reference_style if isinstance(reference_style,dict) else {}
+        caption_design=reference_style.get("caption_design",{}) if isinstance(reference_style.get("caption_design",{}),dict) else {}
+        visual_style=reference_style.get("visual_style",{}) if isinstance(reference_style.get("visual_style",{}),dict) else {}
+        colour_hint=(str(caption_design.get("colour_and_highlight",""))+" "+str(visual_style.get("palette",""))).lower()
+        accent=(255,220,75) if "yellow" in colour_hint or "gold" in colour_hint else (255,105,105) if "red" in colour_hint else (120,210,255) if "blue" in colour_hint else (115,224,210)
+        caption_position=str(caption_design.get("placement","")).lower()
+        if "top" in caption_position:
+            text_y=420
+        elif "center" in caption_position or "middle" in caption_position:
+            text_y=850
+        else:
+            text_y=1160
         for i,scene in enumerate(scenes):
             canvas=Image.new("RGB",(1080,1920),(9,14,26))
             draw=ImageDraw.Draw(canvas)
@@ -212,7 +224,7 @@ def make_reel(script, title, storyboard, image_assets, voice_direction="", voice
                     shade=Image.new("RGBA",(1080,1920),(0,0,0,125)); canvas=Image.alpha_composite(canvas.convert("RGBA"),shade).convert("RGB")
                     draw=ImageDraw.Draw(canvas)
                 except Exception: pass
-            draw.rounded_rectangle((55,65,1025,1855),radius=38,outline=(92,125,155),width=3)
+            draw.rounded_rectangle((55,65,1025,1855),radius=38,outline=accent,width=3)
             draw.text((100,115),"ASTRA  •  CREATOR STUDIO",font=small,fill=(115,224,210))
             draw.line((100,180,980,180),fill=(100,125,155),width=2)
             if i==0:
@@ -223,9 +235,9 @@ def make_reel(script, title, storyboard, image_assets, voice_direction="", voice
             if onscreen:
                 draw.rounded_rectangle((90,620,990,770),radius=24,fill=(12,24,39))
                 for j,line in enumerate(_wrap(draw,onscreen,title_font,820)[:2]):
-                    draw.text((125,650+j*70),line,font=title_font,fill=(115,224,210))
+                    draw.text((125,650+j*70),line,font=title_font,fill=accent)
             lines=_wrap(draw,body,font,840)
-            y=850 if onscreen else 700
+            y=text_y if onscreen else max(text_y-130,500)
             for line in lines[:9]:
                 draw.text((110,y),line,font=font,fill=(250,250,250),stroke_width=1,stroke_fill=(5,8,14)); y+=76
             draw.text((100,1740),f"STORY  {i+1:02d} / {len(scenes):02d}",font=small,fill=(210,220,235))
