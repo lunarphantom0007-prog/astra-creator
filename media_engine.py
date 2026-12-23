@@ -65,13 +65,28 @@ def _wrap(draw, txt, font, width):
     return lines
 
 
-def make_voiceover_mp3(script):
-    """Generate a reusable Hindi narration MP3."""
+def make_voiceover_mp3(script, voice="hi-IN-MadhurNeural", rate="-8%", pitch="-2Hz"):
+    """Generate a reusable Hindi neural storyteller MP3, with gTTS fallback."""
     text=str(script or "").strip()
     if not text:
         raise ValueError("Narration is empty.")
-    from gtts import gTTS
     from io import BytesIO
+    try:
+        import asyncio
+        import edge_tts
+        async def synthesize():
+            communicate=edge_tts.Communicate(text=text,voice=voice,rate=rate,pitch=pitch)
+            output=BytesIO()
+            async for chunk in communicate.stream():
+                if chunk.get("type")=="audio":
+                    output.write(chunk["data"])
+            return output.getvalue()
+        data=asyncio.run(synthesize())
+        if data:
+            return data
+    except Exception:
+        pass
+    from gtts import gTTS
     output=BytesIO()
     gTTS(text=text,lang="hi",slow=False).write_to_fp(output)
     data=output.getvalue()
