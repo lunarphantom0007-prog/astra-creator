@@ -239,6 +239,9 @@ elif page=="Reference Reel Lab":
     st.markdown('<div class="eyebrow">REFERENCE INTELLIGENCE</div>',unsafe_allow_html=True)
     st.title("Reference Reel Lab")
     st.write("Upload a short video to extract its editing grammar, captions, pacing, sound design, storytelling and retention techniques. ASTRA will use the blueprint when creating your next original reel.")
+    reference_gemini_key=st.text_input("Gemini API key (required for video understanding)",type="password",
+      value=st.session_state.get("reference_gemini_key") or configured_api_key("Gemini"),key="reference_gemini_key")
+    st.caption("Your selected AI provider handles writing and planning. Gemini is used separately here because this reference-video analyzer currently uses Gemini video input.")
     st.info("For full analysis, upload the actual video file. A social-media page URL alone may not expose its video stream to ASTRA. Limit: 20 MB; MP4, MOV, WebM or MPEG.")
     reference_url=st.text_input("Reference Reel URL (optional)",value=st.session_state.get("reference_url",""),placeholder="https://www.instagram.com/reel/...")
     st.session_state.reference_url=reference_url.strip()
@@ -253,7 +256,7 @@ elif page=="Reference Reel Lab":
                     video_mime=uploaded.type or "video/mp4"
                 else:
                     video_bytes,video_mime=download_public_reference(reference_url)
-                st.session_state.reference_analysis=analyze_reference_video(st.session_state.api_key,video_bytes,video_mime)
+                st.session_state.reference_analysis=analyze_reference_video(st.session_state.reference_gemini_key,video_bytes,video_mime)
                 st.session_state.reference_style=st.session_state.reference_analysis
                 st.session_state.production_pack=None
             st.success("Reference blueprint saved. The next ASTRA production run will use it.")
