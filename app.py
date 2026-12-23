@@ -202,7 +202,7 @@ if page=="Command Center":
                         else:
                             st.session_state.topic_reason=""
                         sources=search_web(f"{topic} {niche} reliable sources",8)
-                        result=run_pipeline(st.session_state.api_key,topic,niche,audience,duration,sources,st.session_state.get("reference_style"),team_keys=team_keys,team_mode=team_mode)
+                        result=run_pipeline(st.session_state.api_key,topic,niche,audience,duration,sources,st.session_state.get("reference_style"),team_keys=team_keys,team_mode=team_mode,performance_learnings=st.session_state.get("analytics_learnings",""))
                         st.session_state.pipeline=result
                         st.session_state.sources=sources
                         st.session_state.script=result["script"]
