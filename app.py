@@ -32,10 +32,15 @@ def configured_api_key():
 def init():
     defaults={"pipeline":None,"topic":"","topic_reason":"","niche":"Indian mythology","audience":"Indian audience, 35+",
       "script":"","storyboard":{"scenes":[]},"images":[],"video":None,"thumbnail":None,"sources":[],"research_query":"",
-      "commander_approved":False,"commander_approved_script":"","api_key":configured_api_key(),"page":"Command Center"}
+      "commander_approved":False,"commander_checkbox":False,"commander_approved_script":"","api_key":configured_api_key(),"page":"Command Center"}
     for k,v in defaults.items():
         if k not in st.session_state: st.session_state[k]=v
 init()
+
+def record_commander_approval():
+    approved=bool(st.session_state.get("commander_checkbox",False))
+    st.session_state.commander_approved=approved
+    st.session_state.commander_approved_script=st.session_state.script if approved else ""
 
 def make_project_bundle():
     p=st.session_state.pipeline or {}
@@ -148,6 +153,7 @@ if page=="Command Center":
                         st.session_state.video_script_edit=result["script"]
                         st.session_state.storyboard=result["storyboard"]
                         st.session_state.commander_approved=False
+                        st.session_state.commander_checkbox=False
                         st.session_state.commander_approved_script=""
                         st.session_state.video=None
                         st.session_state.thumbnail=None
@@ -211,7 +217,7 @@ elif page=="Production Pipeline":
                       st.session_state.audience,getattr(st.session_state,"duration",75),sources)
                     st.session_state.pipeline=result; st.session_state.sources=sources
                     st.session_state.script=result["script"]; st.session_state.video_script_edit=result["script"]; st.session_state.storyboard=result["storyboard"]
-                    st.session_state.commander_approved=False; st.session_state.commander_approved_script=""; st.session_state.video=None; st.session_state.thumbnail=None
+                    st.session_state.commander_approved=False; st.session_state.commander_checkbox=False; st.session_state.commander_approved_script=""; st.session_state.video=None; st.session_state.thumbnail=None
                     st.session_state.images=[]; st.session_state.images_by_scene={}
                 st.success("Agent workflow completed. Review each stage below.")
             except Exception as e: st.error(str(e))
@@ -241,9 +247,7 @@ elif page=="Production Pipeline":
         with tabs[4]:
             st.markdown("#### SENTINEL QA"); st.markdown(p["qa"]); st.divider()
             st.markdown("#### COMMANDER decision"); st.markdown(p["commander"])
-            st.session_state.commander_approved=st.checkbox("I reviewed the script and COMMANDER report; approve video assembly.",value=st.session_state.commander_approved)
-            if st.session_state.commander_approved:
-                st.session_state.commander_approved_script=st.session_state.script
+            st.checkbox("I reviewed the script and COMMANDER report; approve video assembly.",key="commander_checkbox",on_change=record_commander_approval)
             st.divider(); st.markdown("#### Deterministic pre-export checks")
             checks=validate_production(st.session_state.script,st.session_state.storyboard,st.session_state.images,st.session_state.sources,st.session_state.commander_approved,st.session_state.video,st.session_state.get("commander_approved_script"))
             passed=sum(item["level"]=="pass" for item in checks); warnings=sum(item["level"]=="warning" for item in checks); errors=sum(item["level"]=="error" for item in checks)
