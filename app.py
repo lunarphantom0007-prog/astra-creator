@@ -174,6 +174,7 @@ if page=="Command Center":
                         st.session_state.video=None
                         st.session_state.voiceover_audio=None
                         st.session_state.voiceover_duration=None
+                        st.session_state.music_bed_audio=None
                         st.session_state.production_pack=None
                         st.session_state.thumbnail=None
                         st.session_state.images_by_scene={}
@@ -277,7 +278,7 @@ elif page=="Production Pipeline":
                       st.session_state.audience,getattr(st.session_state,"duration",75),sources,st.session_state.get("reference_style"))
                     st.session_state.pipeline=result; st.session_state.sources=sources
                     st.session_state.script=result["script"]; st.session_state.video_script_edit=result["script"]; st.session_state.storyboard=result["storyboard"]
-                    st.session_state.commander_approved=False; st.session_state.commander_checkbox=False; st.session_state.commander_approved_script=""; st.session_state.video=None; st.session_state.voiceover_audio=None; st.session_state.voiceover_duration=None; st.session_state.production_pack=None; st.session_state.thumbnail=None
+                    st.session_state.commander_approved=False; st.session_state.commander_checkbox=False; st.session_state.commander_approved_script=""; st.session_state.video=None; st.session_state.voiceover_audio=None; st.session_state.voiceover_duration=None; st.session_state.music_bed_audio=None; st.session_state.production_pack=None; st.session_state.thumbnail=None
                     st.session_state.images=[]; st.session_state.images_by_scene={}
                 st.success("Agent workflow completed. Review each stage below.")
             except Exception as e: st.error(str(e))
@@ -294,7 +295,7 @@ elif page=="Production Pipeline":
             st.session_state.script=st.text_area("Edit final narration",st.session_state.script,height=360)
             if st.session_state.script != previous_script:
                 st.session_state.storyboard=sync_storyboard_narration(st.session_state.storyboard,st.session_state.script)
-                st.session_state.video=None; st.session_state.voiceover_audio=None; st.session_state.voiceover_duration=None; st.session_state.production_pack=None
+                st.session_state.video=None; st.session_state.voiceover_audio=None; st.session_state.voiceover_duration=None; st.session_state.music_bed_audio=None; st.session_state.production_pack=None
             # Keep the Video Studio editor synchronized when the user switches pages.
             st.session_state.video_script_edit=st.session_state.script
             st.caption("Edits here are used by the Video Studio.")
