@@ -148,5 +148,27 @@ class SceneTimingTests(unittest.TestCase):
         self.assertGreater(len(image), 1000)
 
 
+class ProductionValidationTests(unittest.TestCase):
+    def test_flags_missing_approval_and_visual_prompts(self):
+        from production_checks import validate_production
+        narration = " ".join(["कहानी"] * 120)
+        checks = validate_production(narration,
+            {"scenes": [{"voiceover": narration, "visual_prompt": "", "motion_prompt": "slow pan"}]},
+            images=[{"license": "CC BY"}], sources=[{"href": "https://example.com"}])
+        by_name = {item["name"]: item for item in checks}
+        self.assertEqual(by_name["COMMANDER approval"]["level"], "error")
+        self.assertEqual(by_name["Visual prompts"]["level"], "warning")
+        self.assertEqual(by_name["Scene narration"]["level"], "pass")
+
+    def test_passes_complete_approved_package(self):
+        from production_checks import validate_production
+        narration = " ".join(["कहानी"] * 120)
+        checks = validate_production(narration,
+            {"scenes": [{"voiceover": narration, "visual_prompt": "Detailed frame", "motion_prompt": "Slow push"}]},
+            images=[{"license": "CC BY"}], sources=[{"href": "https://example.com"}],
+            commander_approved=True, video=b"mp4")
+        self.assertFalse([item for item in checks if item["level"] == "error"])
+        self.assertEqual(len([item for item in checks if item["level"] == "pass"]), 9)
+
 if __name__ == "__main__":
     unittest.main()
