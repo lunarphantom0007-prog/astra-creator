@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from model_router import PROVIDERS, generate, generate_council
+from model_router import PROVIDERS, generate, generate_council, discover_models
 
 
 class ModelRouterTests(unittest.TestCase):
@@ -81,6 +81,21 @@ class ModelRouterTests(unittest.TestCase):
     def test_council_requires_at_least_one_key(self):
         with self.assertRaisesRegex(ValueError,"Connect at least one"):
             generate_council({},"prompt")
+
+    @patch("model_router.requests.get")
+    def test_live_gemini_model_discovery(self, get):
+        response=Mock(status_code=200)
+        response.json.return_value={"models":[
+            {"name":"models/gemini-pro","supportedGenerationMethods":["generateContent"]},
+            {"name":"models/text-embedding","supportedGenerationMethods":["embedContent"]},
+        ]}
+        get.return_value=response
+        self.assertEqual(discover_models("Gemini","key"),["gemini-pro"])
+
+    def test_live_model_discovery_requires_key(self):
+        with self.assertRaisesRegex(ValueError,"API key"):
+            discover_models("OpenAI / ChatGPT","")
+
 
 
 if __name__ == "__main__":
