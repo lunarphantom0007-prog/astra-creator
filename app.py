@@ -121,10 +121,10 @@ with st.sidebar:
     current_model=st.session_state.get("ai_model",provider_config["default_model"])
     model_index=model_options.index(current_model) if current_model in model_options else model_options.index(provider_config["default_model"])
     model=st.selectbox("Model",model_options,index=model_index,key="ai_model")
-    saved_key=st.session_state.get("api_key") or configured_api_key(provider)
-    key=st.text_input(provider+" API key",type="password",value=saved_key,
+    saved_key=st.session_state.get("api_key_"+provider) or configured_api_key(provider)
+    key=st.text_input(provider+" API key",type="password",value=saved_key,key="api_key_"+provider,
       help="Used only for this active app session. Add the provider's own API key; access and billing depend on that provider.")
-    if key: st.session_state.api_key=key
+    st.session_state.api_key=key
     os.environ["ASTRA_AI_PROVIDER"]=provider
     os.environ["ASTRA_AI_MODEL"]=model
     if st.button("Test selected AI connection",use_container_width=True):
