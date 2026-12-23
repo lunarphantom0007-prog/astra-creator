@@ -195,6 +195,16 @@ class ProductionValidationTests(unittest.TestCase):
         self.assertEqual(approval["level"], "error")
         self.assertIn("changed after approval", approval["detail"])
 
+    def test_detects_stale_scene_text_even_when_word_counts_match(self):
+        from production_checks import validate_production
+        script = " ".join(["नई"] * 120)
+        old_scene_text = " ".join(["पुरानी"] * 120)
+        checks = validate_production(script,
+            {"scenes": [{"voiceover": old_scene_text, "visual_prompt": "frame", "motion_prompt": "pan"}]},
+            images=[{"license": "CC BY"}], sources=[{"href": "https://example.com"}])
+        alignment = next(item for item in checks if item["name"] == "Script/storyboard alignment")
+        self.assertEqual(alignment["level"], "warning")
+
     def test_checks_every_scene_slot_and_usable_source_url(self):
         from production_checks import validate_production
         narration = " ".join(["कहानी"] * 120)
