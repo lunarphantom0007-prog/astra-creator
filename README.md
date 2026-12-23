@@ -4,7 +4,7 @@ A free-first Hindi short-form content workflow for research, story development, 
 
 ## Implemented in this build
 
-- 12 named workflow roles: 10 sequential AI text stages through a provider-neutral gateway plus local visual planning and media assembly operations.
+- 12 named workflow roles: 11 sequential AI text stages through a provider-neutral gateway plus local visual planning and media assembly operations.
 - AI Model Hub: choose Gemini, OpenAI/ChatGPT, Claude (Anthropic), DeepSeek, Groq, OpenRouter or Mistral, then select an available model from the built-in list. Multi-AI Council mode sends each creative/review stage to up to three connected providers in parallel and keeps their opinions labelled for comparison. JSON-structured storyboard/topic selection stays on the primary model. Each provider uses its official API and its own key; no model weights or proprietary systems are copied.
 - Live Google Trends India RSS discovery plus niche-specific DuckDuckGo search with a Wikipedia API fallback.
 - Research brief, audience insight, angle selection and Hindi narration.
