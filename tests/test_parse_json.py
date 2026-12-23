@@ -126,6 +126,13 @@ class SceneTimingTests(unittest.TestCase):
     def test_empty_srt_for_empty_storyboard(self):
         self.assertEqual(build_srt_captions({"scenes":[]}), "")
 
+    def test_srt_uses_edited_script_when_supplied(self):
+        srt = build_srt_captions({"scenes":[{"voiceover":"Old narration."}]},
+                                 script="नया वाक्य। दूसरा वाक्य।")
+        self.assertIn("नया वाक्य।", srt)
+        self.assertIn("दूसरा वाक्य।", srt)
+        self.assertNotIn("Old narration.", srt)
+
     def test_ken_burns_zoom_is_bounded_and_progressive(self):
         self.assertAlmostEqual(ken_burns_scale(0, 4), 1.0)
         self.assertGreater(ken_burns_scale(2, 4), 1.0)
