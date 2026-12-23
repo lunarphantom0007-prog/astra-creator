@@ -25,7 +25,7 @@ div[data-testid="stMetric"]{background:#111a29;border:1px solid #2a3a51;padding:
 </style>
 """,unsafe_allow_html=True)
 
-from model_router import PROVIDERS
+from model_router import PROVIDERS, discover_models
 
 def configured_api_key(provider="Gemini"):
     env_name=PROVIDERS.get(provider,PROVIDERS["Gemini"])["env"]
@@ -118,7 +118,7 @@ with st.sidebar:
     provider_names=list(PROVIDERS.keys())
     provider=st.selectbox("AI provider",provider_names,index=provider_names.index(st.session_state.ai_provider) if st.session_state.ai_provider in provider_names else 0,key="ai_provider")
     provider_config=PROVIDERS[provider]
-    model_options=provider_config["models"]
+    model_options=st.session_state.get("models_"+provider) or provider_config["models"]
     current_model=st.session_state.get("ai_model",provider_config["default_model"])
     model_index=model_options.index(current_model) if current_model in model_options else model_options.index(provider_config["default_model"])
     model=st.selectbox("Model",model_options,index=model_index,key="ai_model")
@@ -126,6 +126,17 @@ with st.sidebar:
     key=st.text_input(provider+" API key",type="password",value=saved_key,key="api_key_"+provider,
       help="Used only for this active app session. Add the provider's own API key; access and billing depend on that provider.")
     st.session_state.api_key=key
+    if st.button("Refresh live model list",use_container_width=True):
+        if not key:
+            st.error("Add the provider API key first.")
+        else:
+            try:
+                with st.spinner("Fetching models directly from "+provider+"..."):
+                    st.session_state["models_"+provider]=discover_models(provider,key)
+                st.success("Found "+str(len(st.session_state["models_"+provider]))+" models.")
+                st.rerun()
+            except Exception as e:
+                st.error("Model discovery failed: "+str(e))
     if provider=="Gemini" and key:
         st.session_state["reference_gemini_key"]=key
     os.environ["ASTRA_AI_PROVIDER"]=provider
