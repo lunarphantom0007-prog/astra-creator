@@ -21,7 +21,7 @@ div[data-testid="stMetric"]{background:#111a29;border:1px solid #2a3a51;padding:
 """,unsafe_allow_html=True)
 
 def init():
-    defaults={"pipeline":None,"topic":"","niche":"Indian history","audience":"Indian audience, 18–45",
+    defaults={"pipeline":None,"topic":"","niche":"Indian mythology","audience":"Indian audience, 35+",
       "script":"","storyboard":{"scenes":[]},"images":[],"video":None,"sources":[],"research_query":"",
       "commander_approved":False,"api_key":""}
     for k,v in defaults.items():
