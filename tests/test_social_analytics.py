@@ -18,10 +18,14 @@ B,500,25,5,10,15,2
         self.assertEqual(result["totals"]["engagement_rate_pct"], 10.0)
 
     def test_parses_abbreviated_counts_and_average_retention(self):
-        result = summarize_analytics_csv('Title,Views,Average Watch Time,Retention\nA,1.5K,30,70%\nB,500,20,50%\n')
+        result = summarize_analytics_csv('Title,Views,Average Watch Time,Retention\nA,1.5K,0:30,70%\nB,500,0:20,50%\n')
         self.assertEqual(result["totals"]["views"], 2000)
         self.assertEqual(result["totals"]["avg_watch_seconds"], 25.0)
         self.assertEqual(result["totals"]["avg_retention_pct"], 60.0)
+
+    def test_parses_hour_minute_second_watch_duration(self):
+        result = summarize_analytics_csv('Title,Views,Average View Duration\nA,100,0:01:05\n')
+        self.assertEqual(result["totals"]["avg_watch_seconds"], 65.0)
 
     def test_included_demo_csv_is_parseable(self):
         from pathlib import Path
