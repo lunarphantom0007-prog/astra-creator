@@ -11,7 +11,7 @@ A free-first Hindi short-form content workflow for research, story development, 
 - QA report and COMMANDER approval gate.
 - Wikimedia Commons image discovery with source-page/license metadata.
 - Quick Start discovers topics, researches, writes the script, creates a storyboard and finds scene visuals. The user reviews COMMANDER before rendering a 1080×1920 MP4 with Hindi gTTS and subtle Ken Burns zoom motion.
-- Vertical 1080×1920 cover-thumbnail generation and JPG export.
+- Reusable Hindi TTS voiceover MP3 export; the same generated audio is reused in the rendered MP4.\n- SRT subtitle export aligned to the measured narration duration when available.\n- Vertical 1080×1920 cover-thumbnail generation and JPG export.
 - Platform captions, hashtags and analytics measurement plan.
 - Downloadable ZIP production pack with script, storyboard, research, QA, captions, sources and rendered MP4 and generated cover thumbnail when available.
 - Deterministic pre-export checks for narration length, storyboard completeness/alignment, source links, scene visuals, image-license metadata, COMMANDER approval and rendered output. Results are included in the ZIP.
@@ -38,4 +38,4 @@ streamlit run app.py
 
 
 ### Hindi subtitle export
-Video Studio can export scene-based Hindi captions as an `.srt` file, and the same subtitle file is included in the downloadable production ZIP. Captions follow the latest edited narration text. Timing is estimated from narration word count, so check and adjust subtitle timing against the final voice track before publishing.
+Video Studio can export scene-based Hindi captions as an `.srt` file, and the same subtitle file is included in the downloadable production ZIP. Captions follow the latest edited narration text. When a generated Hindi MP3 is available, SRT cue timing is scaled to its measured duration; individual sentence timing remains approximate, so review it against the final voice track before publishing.
