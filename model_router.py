@@ -1,6 +1,7 @@
 """Provider-neutral AI gateway for ASTRA's text-generation stages."""
 import os
 import requests
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 PROVIDERS = {
     "Gemini": {
@@ -104,6 +105,45 @@ def generate(api_key, prompt, temperature=0.45, max_tokens=1800, provider="Gemin
     if not answer:
         raise RuntimeError(f"{provider} returned no text.")
     return answer
+
+
+def generate_council(team_keys, prompt, temperature=0.45, max_tokens=1800, primary_provider="Gemini", primary_model=None, max_members=3):
+    """Ask several independently-keyed providers in parallel; return labelled opinions.
+    Provider quotas are respected: failures are reported, never bypassed or retried around limits.
+    """
+    members=[]
+    for provider, key in (team_keys or {}).items():
+        if provider in PROVIDERS and key:
+            members.append((provider, key, PROVIDERS[provider]["default_model"]))
+    if primary_provider in PROVIDERS and team_keys and team_keys.get(primary_provider):
+        members=[m for m in members if m[0] != primary_provider]
+        members.insert(0,(primary_provider,team_keys[primary_provider],primary_model or PROVIDERS[primary_provider]["default_model"]))
+    members=members[:max(1,min(int(max_members),5))]
+    if not members:
+        raise ValueError("Connect at least one AI provider to start the AI council.")
+    results=[]
+    with ThreadPoolExecutor(max_workers=len(members)) as pool:
+        futures={pool.submit(generate,key,prompt,temperature,max_tokens,provider,model):provider
+                 for provider,key,model in members}
+        for future in as_completed(futures):
+            provider=futures[future]
+            try:
+                results.append((provider,future.result()))
+            except Exception as exc:
+                results.append((provider,"[UNAVAILABLE: "+str(exc)[:240]+"]"))
+    successful=[(p,a) for p,a in results if not a.startswith("[UNAVAILABLE:")]
+    if not successful:
+        reasons="; ".join(f"{p}: {a}" for p,a in results)
+        raise RuntimeError("All AI council members failed. "+reasons)
+    order={p:i for i,(p,_,_) in enumerate(members)}
+    successful.sort(key=lambda item:order.get(item[0],999))
+    failed=[(p,a) for p,a in results if a.startswith("[UNAVAILABLE:")]
+    report=["INDEPENDENT AI COUNCIL — separate provider responses. Compare them; do not treat agreement as proof."]
+    for provider,answer in successful:
+        report.append(f"\n--- {provider} ---\n{answer}")
+    for provider,reason in failed:
+        report.append(f"\n--- {provider} ---\n{reason}")
+    return "\n".join(report)
 
 def _response_json(response, provider):
     if response.status_code >= 400:
