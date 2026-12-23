@@ -61,11 +61,12 @@ def validate_production(script, storyboard, images=None, sources=None,
     else:
         add("pass", "Research sources", f"{len(valid_sources)} source URL(s) attached; links still require manual verification.")
 
-    missing = [str(i + 1) for i in range(len(scenes)) if i >= len(images) or not images[i]]
-    if missing:
-        add("warning", "Scene visuals", "No image selected for scene(s): " + ", ".join(missing))
-    else:
-        add("pass", "Scene visuals", f"{len(scenes)} scene image(s) selected.")
+    if scenes:
+        missing = [str(i + 1) for i in range(len(scenes)) if i >= len(images) or not images[i]]
+        if missing:
+            add("warning", "Scene visuals", "No image selected for scene(s): " + ", ".join(missing))
+        else:
+            add("pass", "Scene visuals", f"{len(scenes)} scene image(s) selected.")
     if images:
         no_license = [str(i + 1) for i, asset in enumerate(images) if asset and not asset.get("license")]
         if no_license:
