@@ -25,16 +25,19 @@ div[data-testid="stMetric"]{background:#111a29;border:1px solid #2a3a51;padding:
 </style>
 """,unsafe_allow_html=True)
 
-def configured_api_key():
+from model_router import PROVIDERS
+
+def configured_api_key(provider="Gemini"):
+    env_name=PROVIDERS.get(provider,PROVIDERS["Gemini"])["env"]
     try:
-        return st.secrets.get("GEMINI_API_KEY",os.getenv("GEMINI_API_KEY",""))
+        return st.secrets.get(env_name,os.getenv(env_name,""))
     except Exception:
-        return os.getenv("GEMINI_API_KEY","")
+        return os.getenv(env_name,"")
 
 def init():
     defaults={"pipeline":None,"topic":"","topic_reason":"","niche":"Indian mythology","audience":"Indian audience, 35+",
       "script":"","voiceover_audio":None,"voiceover_duration":None,"voiceover_profile_generated":"","music_bed_audio":None,"music_mood":"Auto (reference/scene)","production_pack":None,"storyboard":{"scenes":[]},"images":[],"video":None,"thumbnail":None,"sources":[],"research_query":"",
-      "commander_approved":False,"commander_checkbox":False,"commander_approved_script":"","reference_style":None,"reference_url":"","reference_analysis":None,"api_key":configured_api_key(),"page":"Command Center"}
+      "commander_approved":False,"commander_checkbox":False,"commander_approved_script":"","reference_style":None,"reference_url":"","reference_analysis":None,"api_key":configured_api_key(),"ai_provider":"Gemini","ai_model":PROVIDERS["Gemini"]["default_model"],"page":"Command Center"}
     for k,v in defaults.items():
         if k not in st.session_state: st.session_state[k]=v
 init()
@@ -110,21 +113,31 @@ with st.sidebar:
     st.caption("CREATOR STUDIO  /  EARLY ACCESS")
     page=st.radio("WORKSPACE",["Command Center","Discover Ideas","Reference Reel Lab","Production Pipeline","Video Studio","Publishing & Analytics","Agent Network"],key="page")
     st.divider()
-    st.markdown("**AI connection**")
-    key=st.text_input("Gemini API key",type="password",value=st.session_state.api_key,
-      help="Held only for this active app session and not written to disk. Use a free-tier key if your Google AI Studio project is eligible.")
+    st.markdown("**AI model hub**")
+    provider_names=list(PROVIDERS.keys())
+    provider=st.selectbox("AI provider",provider_names,index=provider_names.index(st.session_state.ai_provider) if st.session_state.ai_provider in provider_names else 0,key="ai_provider")
+    provider_config=PROVIDERS[provider]
+    model_options=provider_config["models"]
+    current_model=st.session_state.get("ai_model",provider_config["default_model"])
+    model_index=model_options.index(current_model) if current_model in model_options else model_options.index(provider_config["default_model"])
+    model=st.selectbox("Model",model_options,index=model_index,key="ai_model")
+    saved_key=st.session_state.get("api_key") or configured_api_key(provider)
+    key=st.text_input(provider+" API key",type="password",value=saved_key,
+      help="Used only for this active app session. Add the provider's own API key; access and billing depend on that provider.")
     if key: st.session_state.api_key=key
-    if st.button("Test Gemini connection",use_container_width=True):
-        if not st.session_state.api_key: st.error("Add a Gemini API key first.")
+    os.environ["ASTRA_AI_PROVIDER"]=provider
+    os.environ["ASTRA_AI_MODEL"]=model
+    if st.button("Test selected AI connection",use_container_width=True):
+        if not st.session_state.api_key: st.error("Add the selected provider's API key first.")
         else:
             try:
-                with st.spinner("Checking Gemini API access..."):
+                with st.spinner("Testing "+provider+" / "+model+"..."):
                     ping=ask(st.session_state.api_key,"Reply with exactly: ASTRA connected.",0.1,30)
-                st.success("Gemini connection is working.")
+                st.success(provider+" connection is working.")
                 st.caption(ping)
-            except Exception as e: st.error("Gemini connection failed: "+str(e))
-    st.markdown("[Get a Gemini API key](https://aistudio.google.com/app/apikey)")
-    st.caption("ASTRA uses free-first tools. Gemini billing, quotas and availability depend on your Google AI Studio project; no paid media subscription is bundled.")
+            except Exception as e: st.error(provider+" connection failed: "+str(e))
+    st.markdown("[Get "+provider+" API key]("+provider_config["key_url"]+")")
+    st.caption("ASTRA routes text-generation stages through the selected provider. API charges, free tiers, quotas and model availability are controlled by each provider. Reference video analysis currently still requires Gemini.")
     st.divider()
     st.markdown('<span class="eyebrow">SYSTEM MODE</span>',unsafe_allow_html=True)
     st.caption("Research → Create → Review → Export")
@@ -149,7 +162,7 @@ if page=="Command Center":
         if st.button("Run ASTRA production pipeline",use_container_width=True):
             st.session_state.topic=topic; st.session_state.niche=niche; st.session_state.audience=audience
             st.session_state.duration=duration
-            if not st.session_state.api_key: st.error("Add a Gemini API key in the sidebar to run the AI agents.")
+            if not st.session_state.api_key: st.error("Add the selected AI provider API key in the sidebar to run the AI agents.")
             else:
                 try:
                     with st.spinner("ASTRA is finding a suitable topic if needed, researching, writing and preparing scene visuals..."):
