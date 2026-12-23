@@ -107,6 +107,41 @@ def generate(api_key, prompt, temperature=0.45, max_tokens=1800, provider="Gemin
     return answer
 
 
+
+def discover_models(provider, api_key):
+    """Fetch live model IDs from the provider's official model-list endpoint."""
+    if provider not in PROVIDERS:
+        raise ValueError("Unsupported AI provider: "+str(provider))
+    if not api_key:
+        raise ValueError("Add the "+provider+" API key before refreshing models.")
+    endpoints={
+        "Gemini":("https://generativelanguage.googleapis.com/v1beta/models",{"x-goog-api-key":api_key}),
+        "OpenAI / ChatGPT":("https://api.openai.com/v1/models",{"Authorization":"Bearer "+api_key}),
+        "Claude (Anthropic)":("https://api.anthropic.com/v1/models",{"x-api-key":api_key,"anthropic-version":"2023-06-01"}),
+        "DeepSeek":("https://api.deepseek.com/models",{"Authorization":"Bearer "+api_key}),
+        "Groq":("https://api.groq.com/openai/v1/models",{"Authorization":"Bearer "+api_key}),
+        "OpenRouter":("https://openrouter.ai/api/v1/models",{"Authorization":"Bearer "+api_key}),
+        "Mistral":("https://api.mistral.ai/v1/models",{"Authorization":"Bearer "+api_key}),
+    }
+    url,headers=endpoints[provider]
+    response=requests.get(url,headers=headers,timeout=25)
+    payload=_response_json(response,provider)
+    entries=payload.get("models") or payload.get("data") or []
+    found=[]
+    for item in entries:
+        if not isinstance(item,dict): continue
+        model_id=str(item.get("name") or item.get("id") or "").strip()
+        if model_id.startswith("models/"): model_id=model_id.split("/",1)[1]
+        if not model_id: continue
+        if provider=="Gemini":
+            methods=item.get("supportedGenerationMethods") or []
+            if methods and "generateContent" not in methods: continue
+        if provider=="OpenAI / ChatGPT" and not any(x in model_id.lower() for x in ("gpt","chatgpt","o1","o3","o4")): continue
+        found.append(model_id)
+    if not found:
+        raise RuntimeError(provider+" returned no usable text-generation models.")
+    return sorted(set(found),key=lambda x:(x!=PROVIDERS[provider]["default_model"],x.lower()))
+
 def generate_council(team_keys, prompt, temperature=0.45, max_tokens=1800, primary_provider="Gemini", primary_model=None, max_members=3):
     """Ask several independently-keyed providers in parallel; return labelled opinions.
     Provider quotas are respected: failures are reported, never bypassed or retried around limits.
