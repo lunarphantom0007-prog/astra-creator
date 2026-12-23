@@ -18,7 +18,9 @@ A free-first Hindi short-form content workflow for research, story development, 
 - SRT subtitle export aligned to the measured narration duration when available.
 - Vertical 1080×1920 cover-thumbnail generation and JPG export.
 - Platform captions, hashtags and analytics measurement plan.
-- Social performance learning loop: upload an Instagram/Facebook/YouTube analytics CSV (up to 5 MB), calculate engagement/share/save rates and top posts locally, ask the connected AI model team for evidence-aware growth experiments, and feed those learnings into future scripts and social plans. CSV data is session-only; no live account access is claimed.
+- Social performance learning loop: upload an Instagram/Facebook/YouTube analytics CSV (up to 5 MB), calculate engagement/share/save rates, average watch time, retention and top posts locally, ask the connected AI model team for evidence-aware growth experiments, and feed those learnings into future scripts and social plans. CSV data is session-only; no live account access is claimed.
+- Runtime System Check page with dependency/key-presence diagnostics and an in-app offline unit-test runner; synthetic sample analytics CSV for safe first-run testing.
+- Dockerfile with a non-root runtime user and health check.
 - Downloadable ZIP production pack with script, storyboard, research, QA, captions, sources, Hindi voiceover MP3, selected Commons scene images when available, rendered MP4 and cover thumbnail.
 - Deterministic pre-export checks for narration length, storyboard completeness/alignment, source links, scene visuals, image-license metadata, COMMANDER approval and rendered output. Results are included in the ZIP.
 - Editing narration in either the Pipeline or Video Studio automatically redistributes the new text across the existing scene cards while preserving each scene's visual and motion prompts.
@@ -28,6 +30,12 @@ A free-first Hindi short-form content workflow for research, story development, 
 ## Free-tier requirements
 
 The app itself is open-source. To run AI agent calls, choose a provider and provide that provider's API key in the sidebar. ASTRA includes model choices for Gemini, OpenAI/ChatGPT, Claude, DeepSeek, Groq, OpenRouter and Mistral. Provider access, free tiers, pricing, rate limits, model availability and quotas are controlled by each vendor; there is no promise of unlimited free usage. Reference video analysis currently uses Gemini and therefore needs a Gemini API key. Public search, Wikimedia Commons and TTS are external services and may be rate-limited or unavailable.
+
+## Test and deploy
+
+See [TEST_AND_DEPLOY.md](TEST_AND_DEPLOY.md) for Windows setup, local testing, Docker deployment, synthetic CSV test data, and Streamlit Community Cloud instructions. A `System Check` page is included in the app for runtime diagnostics and running the offline unit suite.
+
+A Dockerfile is included for container deployment; do not bake API keys into the image.
 
 ## Deploy free on Streamlit Community Cloud
 
