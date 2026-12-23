@@ -89,7 +89,7 @@ def choose_topic(api_key, niche, audience, ideas):
     if not ideas:
         raise ValueError("No topic leads were found. Try again in a moment or enter a topic manually.")
     candidates=ideas[:16]
-    listing="\\n".join(
+    listing="\n".join(
       f"{i}. {item.get('title','Untitled')} | {item.get('source','Discovery')} | {item.get('body','')}"
       for i,item in enumerate(candidates)
     )
