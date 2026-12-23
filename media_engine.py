@@ -60,7 +60,10 @@ def make_reel(script, title, storyboard, image_assets, voice_direction=""):
         root=Path(td); audio_path=root/"voice.mp3"
         gTTS(text=script,lang="hi",slow=False).save(str(audio_path))
         audio=AudioFileClip(str(audio_path))
-        total=max(audio.duration,1); per=total/len(scenes)
+        total=max(audio.duration,1)
+        weights=[max(len(str(scene.get("voiceover","")).split()),1) for scene in scenes]
+        weight_total=sum(weights) or len(scenes)
+        scene_durations=[total*(weight/weight_total) for weight in weights]
         clips=[]; font=_font(48); small=_font(30); title_font=_font(58)
         for i,scene in enumerate(scenes):
             canvas=Image.new("RGB",(1080,1920),(9,14,26))
@@ -97,7 +100,7 @@ def make_reel(script, title, storyboard, image_assets, voice_direction=""):
                 draw.text((110,y),line,font=font,fill=(250,250,250),stroke_width=1,stroke_fill=(5,8,14)); y+=76
             draw.text((100,1740),f"STORY  {i+1:02d} / {len(scenes):02d}",font=small,fill=(210,220,235))
             p=root/f"scene_{i:02d}.jpg"; canvas.save(p,quality=90)
-            clips.append(ImageClip(str(p)).set_duration(per))
+            clips.append(ImageClip(str(p)).set_duration(scene_durations[i]))
         video=concatenate_videoclips(clips,method="compose").set_audio(audio)
         out=root/"astra_reel.mp4"
         video.write_videofile(str(out),fps=24,codec="libx264",audio_codec="aac",logger=None)
