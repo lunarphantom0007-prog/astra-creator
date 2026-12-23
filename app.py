@@ -67,6 +67,7 @@ def make_project_bundle():
       "commander_review.txt":p.get("commander",""),
       "publishing_captions.txt":p.get("launch",""),
       "social_growth_strategy.txt":p.get("social_strategy",""),
+      "channel_performance_learnings.txt":st.session_state.get("analytics_learnings",""),
       "analytics_plan.txt":p.get("analytics",""),
       "sources.txt":"\n".join(f"{s.get('title','Source')} - {s.get('href','')}" for s in st.session_state.sources),
       "reference_style_blueprint.json":json.dumps(st.session_state.get("reference_style") or {},ensure_ascii=False,indent=2),
@@ -527,7 +528,7 @@ elif page=="Publishing & Analytics":
             st.download_button("Download complete production pack (.ZIP)",data=st.session_state.production_pack,
               file_name="astra_production_pack.zip",mime="application/zip",use_container_width=True)
     else: st.info("Run the Production Pipeline to generate captions and a measurement plan.")
-    st.warning("ASTRA prepares platform-specific content and a growth plan, but does not log into or publish to your social accounts. Direct publishing requires platform-approved OAuth/API access and your explicit authorization.")
+    st.warning("ASTRA prepares platform-specific content and a growth plan, but does not log into or publish to your social accounts. Direct publishing requires platform-approved OAuth/API access and your explicit authorization. CSV analytics are uploaded manually and are not a live account connection.")
 
 else:
     st.markdown('<div class="eyebrow">AGENT NETWORK</div>',unsafe_allow_html=True)
