@@ -23,6 +23,13 @@ B,500,25,5,10,15,2
         self.assertEqual(result["totals"]["avg_watch_seconds"], 25.0)
         self.assertEqual(result["totals"]["avg_retention_pct"], 60.0)
 
+    def test_included_demo_csv_is_parseable(self):
+        from pathlib import Path
+        sample = Path(__file__).resolve().parents[1] / "sample_data" / "social_analytics_demo.csv"
+        result = summarize_analytics_csv(sample.read_bytes())
+        self.assertEqual(result["totals"]["posts_analysed"], 4)
+        self.assertGreater(result["totals"]["views"], 0)
+
     def test_rejects_missing_metric_columns(self):
         with self.assertRaisesRegex(ValueError, "views, reach"):
             summarize_analytics_csv("title,caption\nA,hello\n")
