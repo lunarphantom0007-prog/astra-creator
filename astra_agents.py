@@ -75,7 +75,7 @@ def normalize_storyboard(storyboard, script, topic):
           "duration_hint":scene.get("duration_hint",8)
         })
     if not scenes:
-        pieces=[part.strip() for part in re.split(r"(?<=[।!?])\s+",str(script)) if part.strip()]
+        pieces=[part.strip() for part in re.split(r"(?<=[।.!?])\s+",str(script)) if part.strip()]
         scenes=[{"voiceover":part,"visual_query":topic,"on_screen_text":"","duration_hint":8} for part in pieces]
     if not scenes:
         raise ValueError("The AI returned an empty storyboard and script.")
