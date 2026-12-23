@@ -3,6 +3,7 @@ import json, os, re, io, zipfile
 from astra_agents import run_pipeline, ROLES, choose_topic
 from research_engine import search_web, trend_ideas
 from media_engine import find_images, make_reel, build_srt_captions, make_thumbnail
+from production_checks import validate_production
 
 st.set_page_config(page_title="ASTRA Creator Studio",page_icon="✦",layout="wide")
 st.markdown("""
@@ -54,6 +55,7 @@ def make_project_bundle():
       "publishing_captions.txt":p.get("launch",""),
       "analytics_plan.txt":p.get("analytics",""),
       "sources.txt":"\n".join(f"{s.get('title','Source')} - {s.get('href','')}" for s in st.session_state.sources),
+      "pre_export_checks.txt":"\n".join("[{}] {}: {}".format(item["level"].upper(),item["name"],item["detail"]) for item in validate_production(st.session_state.script, st.session_state.storyboard, st.session_state.images, st.session_state.sources, st.session_state.commander_approved, st.session_state.video)),
       "image_credits.txt":"\n".join(
         f"{asset.get('title','Image')} | Creator: {asset.get('artist') or 'See source page'} | License: {asset.get('license','Check source page')} | {asset.get('page','')}"
         for asset in st.session_state.images if asset
@@ -215,6 +217,14 @@ elif page=="Production Pipeline":
             st.markdown("#### SENTINEL QA"); st.markdown(p["qa"]); st.divider()
             st.markdown("#### COMMANDER decision"); st.markdown(p["commander"])
             st.session_state.commander_approved=st.checkbox("I reviewed the script and COMMANDER report; approve video assembly.",value=st.session_state.commander_approved)
+            st.divider(); st.markdown("#### Deterministic pre-export checks")
+            checks=validate_production(st.session_state.script,st.session_state.storyboard,st.session_state.images,st.session_state.sources,st.session_state.commander_approved,st.session_state.video)
+            passed=sum(item["level"]=="pass" for item in checks); warnings=sum(item["level"]=="warning" for item in checks); errors=sum(item["level"]=="error" for item in checks)
+            m1,m2,m3=st.columns(3); m1.metric("Passed",passed); m2.metric("Warnings",warnings); m3.metric("Blocking",errors)
+            for item in checks:
+                symbol={"pass":"✓","warning":"!","error":"✕"}[item["level"]]
+                st.markdown("**"+symbol+" "+item["name"]+"** — "+item["detail"])
+
         with tabs[5]: st.markdown(p["launch"])
         with tabs[6]: st.markdown(p["analytics"])
         st.info("Important: research uses public search snippets where available. AI QA is not a substitute for primary-source verification. Publishing is not automatic.")
