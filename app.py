@@ -387,7 +387,7 @@ elif page=="Video Studio":
                     st.session_state.video=make_reel(st.session_state.script,st.session_state.topic,
                       st.session_state.storyboard,st.session_state.images,
                       (st.session_state.pipeline or {}).get("voice",""),voiceover_audio=st.session_state.voiceover_audio,
-                      background_music=st.session_state.music_bed_audio)
+                      background_music=st.session_state.music_bed_audio,reference_style=st.session_state.get("reference_style"))
                 st.success("Reel rendered successfully.")
             except Exception as e: st.error(f"Render failed: {e}")
         st.markdown("### Cover thumbnail")
