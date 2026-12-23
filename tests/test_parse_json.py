@@ -188,6 +188,19 @@ class ProductionValidationTests(unittest.TestCase):
         self.assertEqual(approval["level"], "error")
         self.assertIn("changed after approval", approval["detail"])
 
+    def test_checks_every_scene_slot_and_usable_source_url(self):
+        from production_checks import validate_production
+        narration = " ".join(["कहानी"] * 120)
+        storyboard = {"scenes": [
+            {"voiceover": narration, "visual_prompt": "frame", "motion_prompt": "pan"},
+            {"voiceover": narration, "visual_prompt": "frame", "motion_prompt": "pan"}
+        ]}
+        checks = validate_production(narration, storyboard, images=[{"license": "CC BY"}],
+            sources=[{"href": "not-a-url"}])
+        by_name = {item["name"]: item for item in checks}
+        self.assertIn("2", by_name["Scene visuals"]["detail"])
+        self.assertEqual(by_name["Research sources"]["level"], "warning")
+
     def test_passes_complete_approved_package(self):
         from production_checks import validate_production
         narration = " ".join(["कहानी"] * 120)
