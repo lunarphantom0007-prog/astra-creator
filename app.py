@@ -39,6 +39,10 @@ def make_project_bundle():
     files={
       "hindi_script.txt":st.session_state.script or "",
       "storyboard.json":json.dumps(st.session_state.storyboard,ensure_ascii=False,indent=2),
+      "animation_prompts.txt":"\\n\\n".join(
+        f"SCENE {i+1}\\nIMAGE PROMPT: {scene.get('visual_prompt','')}\\nMOTION PROMPT: {scene.get('motion_prompt','')}\\nCONTINUITY: {scene.get('character_notes','')}"
+        for i,scene in enumerate(st.session_state.storyboard.get("scenes",[]))
+      ),
       "research_brief.txt":p.get("research",""),
       "audience_insights.txt":p.get("audience",""),
       "content_strategy.txt":p.get("strategy",""),
@@ -189,7 +193,10 @@ elif page=="Production Pipeline":
             for i,s in enumerate(st.session_state.storyboard.get("scenes",[]),1):
                 st.markdown(f"**Scene {i}** · {s.get('on_screen_text','')}")
                 st.write(s.get("voiceover",""))
-                st.caption("Visual: "+s.get("visual_query",""))
+                st.caption("Commons search: "+s.get("visual_query",""))
+                if s.get("visual_prompt"): st.markdown("**Image-generation prompt**"); st.write(s["visual_prompt"])
+                if s.get("motion_prompt"): st.markdown("**Animation / motion prompt**"); st.write(s["motion_prompt"])
+                if s.get("character_notes"): st.caption("Continuity: "+s["character_notes"])
         with tabs[4]:
             st.markdown("#### SENTINEL QA"); st.markdown(p["qa"]); st.divider()
             st.markdown("#### COMMANDER decision"); st.markdown(p["commander"])
