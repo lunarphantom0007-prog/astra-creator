@@ -140,8 +140,10 @@ class SceneTimingTests(unittest.TestCase):
         self.assertAlmostEqual(ken_burns_scale(8, 4), 1.045)
 
     def test_thumbnail_is_a_valid_jpeg(self):
-        image = make_thumbnail("भारत की अनसुनी कहानी")
-        self.assertTrue(image.startswith(b"\\xff\\xd8"))
+        from PIL import ImageFont
+        with patch("media_engine._font", return_value=ImageFont.load_default()):
+            image = make_thumbnail("भारत की अनसुनी कहानी")
+        self.assertTrue(image.startswith(bytes([255, 216])))
         self.assertGreater(len(image), 10000)
 
 
