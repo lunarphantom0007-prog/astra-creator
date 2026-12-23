@@ -1,0 +1,107 @@
+"""Hindi TTS, Wikimedia Commons image discovery and vertical MP4 rendering."""
+import os, re, tempfile, textwrap
+from pathlib import Path
+import requests
+
+def find_images(query, limit=5):
+    params={"action":"query","generator":"search","gsrsearch":f"filetype:bitmap {query}",
+      "gsrnamespace":6,"gsrlimit":limit,"prop":"imageinfo","iiprop":"url|extmetadata",
+      "iiurlwidth":1200,"format":"json"}
+    try:
+        r=requests.get("https://commons.wikimedia.org/w/api.php",params=params,
+          headers={"User-Agent":"ASTRA-Creator-Studio/0.3"},timeout=20)
+        r.raise_for_status()
+        pages=r.json().get("query",{}).get("pages",{})
+        found=[]
+        for p in pages.values():
+            info=(p.get("imageinfo") or [{}])[0]; meta=info.get("extmetadata",{})
+            found.append({"title":p.get("title","Image"),"url":info.get("thumburl") or info.get("url",""),
+              "page":info.get("descriptionurl","https://commons.wikimedia.org/"),
+              "license":(meta.get("LicenseShortName") or {}).get("value","Check source page"),
+              "artist":(meta.get("Artist") or {}).get("value","")})
+        return found
+    except Exception: return []
+
+def _font(size):
+    from PIL import ImageFont
+    candidates=["/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
+      "/usr/share/fonts/truetype/noto/NotoSansDevanagariUI-Regular.ttf",
+      "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"]
+    for p in candidates:
+        if os.path.exists(p):
+            try: return ImageFont.truetype(p,size)
+            except Exception: pass
+    try:
+        p=Path(tempfile.gettempdir())/"NotoSansDevanagari-Regular.ttf"
+        if not p.exists():
+            u="https://github.com/google/fonts/raw/main/ofl/notosansdevanagari/NotoSansDevanagari%5Bwght%5D.ttf"
+            r=requests.get(u,timeout=25); r.raise_for_status(); p.write_bytes(r.content)
+        return ImageFont.truetype(str(p),size)
+    except Exception: return ImageFont.load_default()
+
+def _wrap(draw, txt, font, width):
+    words=txt.split(); lines=[]; line=""
+    for w in words:
+        test=(line+" "+w).strip()
+        if draw.textbbox((0,0),test,font=font)[2]>width and line:
+            lines.append(line); line=w
+        else: line=test
+    if line: lines.append(line)
+    return lines
+
+def make_reel(script, title, storyboard, image_assets, voice_direction=""):
+    from PIL import Image, ImageDraw, ImageFilter
+    from gtts import gTTS
+    from moviepy.editor import ImageClip, AudioFileClip, concatenate_videoclips
+    scenes=storyboard.get("scenes",[]) if isinstance(storyboard,dict) else []
+    if not scenes: scenes=[{"voiceover":s,"visual_query":title,"on_screen_text":""}
+      for s in re.split(r"(?<=[।!?])\s+",script) if s.strip()]
+    with tempfile.TemporaryDirectory() as td:
+        root=Path(td); audio_path=root/"voice.mp3"
+        gTTS(text=script,lang="hi",slow=False).save(str(audio_path))
+        audio=AudioFileClip(str(audio_path))
+        total=max(audio.duration,1); per=total/len(scenes)
+        clips=[]; font=_font(48); small=_font(30); title_font=_font(58)
+        for i,scene in enumerate(scenes):
+            canvas=Image.new("RGB",(1080,1920),(9,14,26))
+            draw=ImageDraw.Draw(canvas)
+            asset=image_assets[i] if i<len(image_assets) else None
+            if asset and asset.get("url"):
+                try:
+                    from io import BytesIO
+                    rr=requests.get(asset["url"],timeout=20); rr.raise_for_status()
+                    bg=Image.open(BytesIO(rr.content)).convert("RGB")
+                    ratio=max(1080/bg.width,1920/bg.height)
+                    bg=bg.resize((int(bg.width*ratio),int(bg.height*ratio)))
+                    x=(bg.width-1080)//2; y=(bg.height-1920)//2
+                    bg=bg.crop((x,y,x+1080,y+1920)).filter(ImageFilter.GaussianBlur(1))
+                    canvas.paste(bg)
+                    shade=Image.new("RGBA",(1080,1920),(0,0,0,125)); canvas=Image.alpha_composite(canvas.convert("RGBA"),shade).convert("RGB")
+                    draw=ImageDraw.Draw(canvas)
+                except Exception: pass
+            draw.rounded_rectangle((55,65,1025,1855),radius=38,outline=(92,125,155),width=3)
+            draw.text((100,115),"ASTRA  •  CREATOR STUDIO",font=small,fill=(115,224,210))
+            draw.line((100,180,980,180),fill=(100,125,155),width=2)
+            if i==0:
+                for j,line in enumerate(_wrap(draw,title,title_font,850)[:2]):
+                    draw.text((100,300+j*82),line,font=title_font,fill=(255,255,255),stroke_width=2,stroke_fill=(10,12,18))
+            body=scene.get("voiceover","")
+            onscreen=scene.get("on_screen_text","")
+            if onscreen:
+                draw.rounded_rectangle((90,620,990,770),radius=24,fill=(12,24,39))
+                for j,line in enumerate(_wrap(draw,onscreen,title_font,820)[:2]):
+                    draw.text((125,650+j*70),line,font=title_font,fill=(115,224,210))
+            lines=_wrap(draw,body,font,840)
+            y=850 if onscreen else 700
+            for line in lines[:9]:
+                draw.text((110,y),line,font=font,fill=(250,250,250),stroke_width=1,stroke_fill=(5,8,14)); y+=76
+            draw.text((100,1740),f"STORY  {i+1:02d} / {len(scenes):02d}",font=small,fill=(210,220,235))
+            p=root/f"scene_{i:02d}.jpg"; canvas.save(p,quality=90)
+            clips.append(ImageClip(str(p)).set_duration(per))
+        video=concatenate_videoclips(clips,method="compose").set_audio(audio)
+        out=root/"astra_reel.mp4"
+        video.write_videofile(str(out),fps=24,codec="libx264",audio_codec="aac",logger=None)
+        data=out.read_bytes()
+        video.close(); audio.close()
+        for c in clips: c.close()
+        return data
