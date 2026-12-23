@@ -63,6 +63,16 @@ class TopicSelectionTests(unittest.TestCase):
         self.assertEqual(selected["title"], "A forgotten Mahabharata story")
         self.assertIn("Better fit", selected["reason"])
 
+    @patch("astra_agents.ask", side_effect=RuntimeError("quota unavailable"))
+    def test_topic_fallback_prefers_niche_research_over_generic_trend(self, mocked_ask):
+        ideas = [
+            {"title": "Unrelated breaking trend", "source": "Google Trends India"},
+            {"title": "A forgotten Ramayana story", "source": "DuckDuckGo · niche research"}
+        ]
+        selected = choose_topic("test-key", "Indian mythology", "Indian audience, 35+", ideas)
+        self.assertEqual(selected["title"], "A forgotten Ramayana story")
+        self.assertIn("niche-specific", selected["reason"])
+
     def test_empty_candidates_raise_clear_error(self):
         with self.assertRaises(ValueError):
             choose_topic("test-key", "Indian history", "Indian audience", [])
