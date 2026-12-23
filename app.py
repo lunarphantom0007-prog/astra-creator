@@ -39,8 +39,8 @@ def make_project_bundle():
     files={
       "hindi_script.txt":st.session_state.script or "",
       "storyboard.json":json.dumps(st.session_state.storyboard,ensure_ascii=False,indent=2),
-      "animation_prompts.txt":"\\n\\n".join(
-        f"SCENE {i+1}\\nIMAGE PROMPT: {scene.get('visual_prompt','')}\\nMOTION PROMPT: {scene.get('motion_prompt','')}\\nCONTINUITY: {scene.get('character_notes','')}"
+      "animation_prompts.txt":"\n\n".join(
+        f"SCENE {i+1}\nIMAGE PROMPT: {scene.get('visual_prompt','')}\nMOTION PROMPT: {scene.get('motion_prompt','')}\nCONTINUITY: {scene.get('character_notes','')}"
         for i,scene in enumerate(st.session_state.storyboard.get("scenes",[]))
       ),
       "research_brief.txt":p.get("research",""),
