@@ -45,15 +45,12 @@ def validate_production(script, storyboard, images=None, sources=None,
         else:
             add("pass", "Motion prompts", "Every scene has a motion direction.")
 
-        scene_words = sum(len(_words(scene.get("voiceover", ""))) for scene in scenes)
-        if script_words and scene_words:
-            coverage = min(scene_words, len(script_words)) / max(scene_words, len(script_words))
-            if coverage < 0.65:
-                add("warning", "Script/storyboard alignment", f"Scene narration word count differs from edited script (approx. {coverage:.0%} alignment). Recheck scene coverage.")
-            else:
-                add("pass", "Script/storyboard alignment", "Scene narration length is broadly consistent with the edited script.")
+        script_text = re.sub(r"\\s+", " ", str(script or "").strip())
+        scene_text = re.sub(r"\\s+", " ", " ".join(str(scene.get("voiceover", "")) for scene in scenes).strip())
+        if script_text and scene_text and script_text == scene_text:
+            add("pass", "Script/storyboard alignment", "Scene narration exactly matches the current edited script.")
         else:
-            add("warning", "Script/storyboard alignment", "Could not compare script and scene narration.")
+            add("warning", "Script/storyboard alignment", "Scene narration differs from the edited script. Review scene text and storyboard before rendering.")
 
     valid_sources = [source for source in sources if str(source.get("href", "")).startswith(("https://", "http://"))]
     if not valid_sources:
