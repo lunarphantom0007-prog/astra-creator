@@ -124,7 +124,7 @@ with st.sidebar:
                 st.caption(ping)
             except Exception as e: st.error("Gemini connection failed: "+str(e))
     st.markdown("[Get a Gemini API key](https://aistudio.google.com/app/apikey)")
-    st.caption("No paid API is called by ASTRA. Free provider quotas and availability apply.")
+    st.caption("ASTRA uses free-first tools. Gemini billing, quotas and availability depend on your Google AI Studio project; no paid media subscription is bundled.")
     st.divider()
     st.markdown('<span class="eyebrow">SYSTEM MODE</span>',unsafe_allow_html=True)
     st.caption("Research → Create → Review → Export")
