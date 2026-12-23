@@ -1,6 +1,7 @@
 import unittest
+from unittest.mock import patch
 
-from astra_agents import parse_json, normalize_storyboard
+from astra_agents import parse_json, normalize_storyboard, run_pipeline
 from media_engine import allocate_scene_durations
 from research_engine import parse_google_trends_rss
 
@@ -49,6 +50,20 @@ class StoryboardTests(unittest.TestCase):
     def test_falls_back_to_script_when_scenes_are_invalid(self):
         result = normalize_storyboard({"scenes": [None]}, "Pehla vakya. Doosra vakya.", "History")
         self.assertEqual(len(result["scenes"]), 2)
+
+
+class PipelineTests(unittest.TestCase):
+    @patch("astra_agents.ask")
+    def test_pipeline_runs_all_ten_stages_and_keeps_animation_prompts(self, mocked_ask):
+        mocked_ask.side_effect = [
+            "Research brief", "Audience insights", "Chosen angle", "Hindi narration",
+            '{"scenes":[{"voiceover":"Hindi narration","visual_query":"temple","visual_prompt":"2D temple frame","motion_prompt":"Slow push-in","character_notes":"Same costume"}]}',
+            "Voice direction", "QA review", "COMMANDER: APPROVE", "Captions", "Analytics plan"
+        ]
+        result = run_pipeline("test-key", "Ramayana", "Indian mythology", "Indian audience, 35+", 60, [])
+        self.assertEqual(mocked_ask.call_count, 10)
+        self.assertEqual(result["storyboard"]["scenes"][0]["motion_prompt"], "Slow push-in")
+        self.assertEqual(result["script"], "Hindi narration")
 
 
 class GoogleTrendsTests(unittest.TestCase):
