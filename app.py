@@ -476,7 +476,7 @@ else:
             with col:
                 st.markdown(f'<div class="astcard"><div class="eyebrow">SPECIALIST {i+1}</div><h3>{name}</h3><p class="muted">{role}</p></div>',unsafe_allow_html=True)
         st.write("")
-    st.info("These roles are now orchestrated as sequential specialist prompts through one Gemini model. They are not separately trained models or independent background agents.")
+    st.info("These roles are orchestrated as sequential specialist prompts through the selected provider and model. They are not separately trained models or independent background agents.")
 
 st.divider()
 st.caption("ASTRA Creator Studio · Free-first architecture · Provider quotas, search availability and TTS availability may vary.")
