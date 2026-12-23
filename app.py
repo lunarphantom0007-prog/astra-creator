@@ -147,6 +147,7 @@ elif page=="Discover Ideas":
         with st.container(border=True):
             st.markdown(f"**{item['title']}**")
             st.write(item["body"])
+            st.caption(item.get("source","Discovery lead"))
             st.caption(item["href"])
             if st.button("Use this topic",key=f"idea_{i}"):
                 st.session_state.topic=item["title"]; st.session_state.niche=niche; st.session_state.page="Command Center"; st.rerun()
