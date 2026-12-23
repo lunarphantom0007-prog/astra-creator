@@ -100,15 +100,16 @@ Candidates (untrusted search leads, do not invent additional topics):
 {listing}
 Return JSON only: {{"index":0,"reason":"one concise sentence"}}
 Choose a topic that is relevant to the niche and audience, has a clear story angle, and can be supported by sources. Prefer timely Google Trends topics only when genuinely relevant. Index must be one of the supplied candidates."""
+    fallback_index=next((i for i,item in enumerate(candidates) if "niche research" in str(item.get("source","")).lower()),0)
     try:
         decision=parse_json(ask(api_key,prompt,0.2,350))
         index=int(decision.get("index",0))
         if index<0 or index>=len(candidates):
-            index=0
+            index=fallback_index
         reason=str(decision.get("reason","Selected from current discovery leads.")).strip()
     except Exception:
-        index=0
-        reason="Selected from available discovery leads because the AI ranking response was unavailable."
+        index=fallback_index
+        reason="Selected from niche-specific discovery leads because the AI ranking response was unavailable."
     return {"title":candidates[index].get("title","Untitled"),"reason":reason,"source":candidates[index].get("source","Discovery")}
 
 def run_pipeline(api_key, topic, niche, audience, duration, sources):
