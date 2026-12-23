@@ -1,5 +1,5 @@
 import streamlit as st
-import json, os, re
+import json, os, re, io, zipfile
 from astra_agents import run_pipeline, ROLES
 from research_engine import search_web, trend_ideas
 from media_engine import find_images, make_reel
@@ -27,6 +27,27 @@ def init():
     for k,v in defaults.items():
         if k not in st.session_state: st.session_state[k]=v
 init()
+
+def make_project_bundle():
+    p=st.session_state.pipeline or {}
+    files={
+      "hindi_script.txt":st.session_state.script or "",
+      "storyboard.json":json.dumps(st.session_state.storyboard,ensure_ascii=False,indent=2),
+      "research_brief.txt":p.get("research",""),
+      "audience_insights.txt":p.get("audience",""),
+      "content_strategy.txt":p.get("strategy",""),
+      "voice_direction.txt":p.get("voice",""),
+      "quality_review.txt":p.get("qa",""),
+      "commander_review.txt":p.get("commander",""),
+      "publishing_captions.txt":p.get("launch",""),
+      "analytics_plan.txt":p.get("analytics",""),
+      "sources.txt":"\n".join(f"{s.get('title','Source')} - {s.get('href','')}" for s in st.session_state.sources)
+    }
+    buffer=io.BytesIO()
+    with zipfile.ZipFile(buffer,"w",zipfile.ZIP_DEFLATED) as archive:
+        for name,content in files.items():
+            archive.writestr(name,content)
+    return buffer.getvalue()
 
 with st.sidebar:
     st.markdown("# ✦ ASTRA")
@@ -198,6 +219,8 @@ elif page=="Publishing & Analytics":
         st.markdown(st.session_state.pipeline["launch"])
         st.divider(); st.markdown("### After publishing")
         st.markdown(st.session_state.pipeline["analytics"])
+        st.download_button("Download complete production pack (.zip)",data=make_project_bundle(),
+          file_name="astra_production_pack.zip",mime="application/zip",use_container_width=True)
     else: st.info("Run the Production Pipeline to generate captions and a measurement plan.")
     st.warning("ASTRA does not log into or publish to your social accounts. Upload the exported MP4 manually after your final review.")
 
