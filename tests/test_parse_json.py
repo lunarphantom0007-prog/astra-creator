@@ -144,9 +144,11 @@ class SceneTimingTests(unittest.TestCase):
         self.assertNotIn("Old narration.", srt)
 
     @patch("gtts.gTTS")
-    def test_make_voiceover_mp3_uses_hindi_tts(self, mocked_tts):
+    def test_make_voiceover_mp3_uses_hindi_tts_fallback(self, mocked_tts):
+        from unittest.mock import patch as mock_patch
         mocked_tts.return_value.write_to_fp.side_effect = lambda output: output.write(b"fake-mp3")
-        audio = make_voiceover_mp3("नमस्ते दुनिया")
+        with mock_patch.dict("sys.modules", {"edge_tts": None}):
+            audio = make_voiceover_mp3("नमस्ते दुनिया")
         self.assertEqual(audio, b"fake-mp3")
         mocked_tts.assert_called_once_with(text="नमस्ते दुनिया", lang="hi", slow=False)
 
