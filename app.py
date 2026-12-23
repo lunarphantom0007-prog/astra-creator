@@ -52,7 +52,11 @@ def make_project_bundle():
       "commander_review.txt":p.get("commander",""),
       "publishing_captions.txt":p.get("launch",""),
       "analytics_plan.txt":p.get("analytics",""),
-      "sources.txt":"\n".join(f"{s.get('title','Source')} - {s.get('href','')}" for s in st.session_state.sources)
+      "sources.txt":"\n".join(f"{s.get('title','Source')} - {s.get('href','')}" for s in st.session_state.sources),
+      "image_credits.txt":"\n".join(
+        f"{asset.get('title','Image')} | Creator: {asset.get('artist') or 'See source page'} | License: {asset.get('license','Check source page')} | {asset.get('page','')}"
+        for asset in st.session_state.images if asset
+      )
     }
     if st.session_state.video:
         files['finished_reel.mp4']=st.session_state.video
@@ -258,7 +262,7 @@ elif page=="Video Studio":
             st.download_button("Download finished MP4",st.session_state.video,"astra_reel.mp4","video/mp4",use_container_width=True)
             st.markdown("### Image credits")
             for asset in st.session_state.images:
-                if asset: st.write(f"{asset['title']} — {asset['license']} — {asset['page']}")
+                if asset: st.write(f"{asset['title']} — Creator: {asset.get('artist') or 'see source page'} — {asset['license']} — {asset['page']}")
 
 elif page=="Publishing & Analytics":
     st.markdown('<div class="eyebrow">LAUNCHPAD + ORBIT ANALYST</div>',unsafe_allow_html=True)
