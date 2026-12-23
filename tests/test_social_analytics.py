@@ -1,0 +1,29 @@
+import unittest
+from social_analytics import summarize_analytics_csv
+
+class SocialAnalyticsTests(unittest.TestCase):
+    def test_summarizes_common_metrics_and_rates(self):
+        csv_data = """Title,Views,Likes,Comments,Shares,Saves,Followers Gained
+A,1000,100,10,20,30,5
+B,500,25,5,10,15,2
+"""
+        result = summarize_analytics_csv(csv_data)
+        self.assertEqual(result["totals"]["views"], 1500)
+        self.assertEqual(result["totals"]["shares"], 30)
+        self.assertEqual(result["totals"]["engagement_rate_pct"], 14.33)
+        self.assertEqual(result["top_posts"][0]["title"], "A")
+
+    def test_accepts_reach_instead_of_views(self):
+        result = summarize_analytics_csv("Post,Reach,Likes\nA,200,20\n")
+        self.assertEqual(result["totals"]["engagement_rate_pct"], 10.0)
+
+    def test_rejects_missing_metric_columns(self):
+        with self.assertRaisesRegex(ValueError, "views, reach"):
+            summarize_analytics_csv("title,caption\nA,hello\n")
+
+    def test_rejects_empty_csv(self):
+        with self.assertRaisesRegex(ValueError, "non-empty"):
+            summarize_analytics_csv("")
+
+if __name__ == "__main__":
+    unittest.main()
