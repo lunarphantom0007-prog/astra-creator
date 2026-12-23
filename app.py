@@ -7,7 +7,7 @@ from research_engine import search_web, trend_ideas
 from media_engine import find_images, make_reel, build_srt_captions, make_thumbnail, make_voiceover_mp3, audio_duration_seconds
 from production_checks import validate_production
 from storyboard_sync import sync_storyboard_narration
-from reference_engine import analyze_reference_video
+from reference_engine import analyze_reference_video, download_public_reference
 
 st.set_page_config(page_title="ASTRA Creator Studio",page_icon="✦",layout="wide")
 st.markdown("""
@@ -64,6 +64,7 @@ def make_project_bundle():
       "publishing_captions.txt":p.get("launch",""),
       "analytics_plan.txt":p.get("analytics",""),
       "sources.txt":"\n".join(f"{s.get('title','Source')} - {s.get('href','')}" for s in st.session_state.sources),
+      "reference_style_blueprint.json":json.dumps(st.session_state.get("reference_style") or {},ensure_ascii=False,indent=2),
       "pre_export_checks.txt":"\n".join("[{}] {}: {}".format(item["level"].upper(),item["name"],item["detail"]) for item in validate_production(st.session_state.script, st.session_state.storyboard, st.session_state.images, st.session_state.sources, st.session_state.commander_approved, st.session_state.video, st.session_state.get("commander_approved_script"))),
       "image_credits.txt":"\n".join(
         f"Scene {i+1} | {asset.get('title','Image')} | Creator: {asset.get('artist') or 'See source page'} | License: {asset.get('license','Check source page')} | {asset.get('page','')}"
@@ -228,10 +229,15 @@ elif page=="Reference Reel Lab":
     uploaded=st.file_uploader("Upload reference reel",type=["mp4","mov","webm","mpeg"],help="Upload a video you are allowed to analyze. Keep it under 20 MB.")
     if uploaded:
         st.caption("Selected: {} · {:.1f} MB".format(uploaded.name,uploaded.size/1024/1024))
-    if st.button("Analyze reference reel",use_container_width=True,disabled=not bool(uploaded)):
+    if st.button("Analyze reference reel",use_container_width=True,disabled=not bool(uploaded or reference_url.strip())):
         try:
-            with st.spinner("Gemini is studying scenes, cuts, captions, narration and audio mood..."):
-                st.session_state.reference_analysis=analyze_reference_video(st.session_state.api_key,uploaded.getvalue(),uploaded.type or "video/mp4")
+            with st.spinner("Getting the reference video and analyzing its scenes, cuts, captions, narration and audio mood..."):
+                if uploaded:
+                    video_bytes=uploaded.getvalue()
+                    video_mime=uploaded.type or "video/mp4"
+                else:
+                    video_bytes,video_mime=download_public_reference(reference_url)
+                st.session_state.reference_analysis=analyze_reference_video(st.session_state.api_key,video_bytes,video_mime)
                 st.session_state.reference_style=st.session_state.reference_analysis
                 st.session_state.production_pack=None
             st.success("Reference blueprint saved. The next ASTRA production run will use it.")
