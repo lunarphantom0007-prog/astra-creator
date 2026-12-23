@@ -1,6 +1,7 @@
 streamlit==1.41.1
 requests==2.32.3
 Pillow==9.5.0
+numpy==1.26.4
 gTTS==2.5.4
 moviepy==1.0.3
 imageio-ffmpeg==0.5.1
