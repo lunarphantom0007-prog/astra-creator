@@ -225,7 +225,8 @@ elif page=="Video Studio":
             try:
                 with st.spinner("Creating Hindi narration and rendering 1080×1920 MP4..."):
                     st.session_state.video=make_reel(st.session_state.script,st.session_state.topic,
-                      st.session_state.storyboard,st.session_state.images)
+                      st.session_state.storyboard,st.session_state.images,
+                      (st.session_state.pipeline or {}).get("voice",""))
                 st.success("Reel rendered successfully.")
             except Exception as e: st.error(f"Render failed: {e}")
         if st.session_state.video:
