@@ -22,8 +22,12 @@ def _number(value):
     raw = str(value or "").strip().replace(",", "").replace("%", "")
     if not raw:
         return None
+    multiplier = 1
+    if raw[-1:].lower() in ("k", "m", "b"):
+        multiplier = {"k": 1_000, "m": 1_000_000, "b": 1_000_000_000}[raw[-1].lower()]
+        raw = raw[:-1].strip()
     try:
-        return float(raw)
+        return float(raw) * multiplier
     except ValueError:
         return None
 
@@ -65,6 +69,10 @@ def summarize_analytics_csv(content, max_rows=500):
     denominator = totals["views"] or totals["reach"]
     interactions = totals["likes"] + totals["comments"] + totals["shares"] + totals["saves"]
     totals["engagement_rate_pct"] = round(interactions / denominator * 100, 2) if denominator else 0
+    watch_values = [r["avg_watch_seconds"] for r in rows if r.get("avg_watch_seconds") is not None]
+    retention_values = [r["retention_pct"] for r in rows if r.get("retention_pct") is not None]
+    totals["avg_watch_seconds"] = round(sum(watch_values) / len(watch_values), 2) if watch_values else None
+    totals["avg_retention_pct"] = round(sum(retention_values) / len(retention_values), 2) if retention_values else None
     totals["share_rate_pct"] = round(totals["shares"] / denominator * 100, 2) if denominator else 0
     totals["save_rate_pct"] = round(totals["saves"] / denominator * 100, 2) if denominator else 0
     totals["posts_analysed"] = len(rows)
