@@ -12,6 +12,8 @@ A free-first Hindi short-form content workflow for research, story development, 
 - Wikimedia Commons image discovery with source-page/license metadata.
 - Quick Start discovers topics, researches, writes the script, creates a storyboard and finds scene visuals. The user reviews COMMANDER before rendering a 1080×1920 MP4 with Hindi gTTS and subtle Ken Burns zoom motion.
 - Reusable Hindi TTS voiceover MP3 export; the same generated audio is reused in the rendered MP4.
+- Neural Indian Hindi storyteller voice choices (Madhur male and Swara female), with standard Hindi TTS fallback when the neural service is unavailable.
+- Automatically generated original ambient background score with subtle transition swells; the music is mixed beneath the narration and exported separately.
 - SRT subtitle export aligned to the measured narration duration when available.
 - Vertical 1080×1920 cover-thumbnail generation and JPG export.
 - Platform captions, hashtags and analytics measurement plan.
