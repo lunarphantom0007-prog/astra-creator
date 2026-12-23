@@ -125,6 +125,8 @@ with st.sidebar:
     key=st.text_input(provider+" API key",type="password",value=saved_key,key="api_key_"+provider,
       help="Used only for this active app session. Add the provider's own API key; access and billing depend on that provider.")
     st.session_state.api_key=key
+    if provider=="Gemini" and key:
+        st.session_state["reference_gemini_key"]=key
     os.environ["ASTRA_AI_PROVIDER"]=provider
     os.environ["ASTRA_AI_MODEL"]=model
     if st.button("Test selected AI connection",use_container_width=True):
