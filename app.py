@@ -2,7 +2,7 @@ import streamlit as st
 import json, os, re, io, zipfile
 from astra_agents import run_pipeline, ROLES, choose_topic
 from research_engine import search_web, trend_ideas
-from media_engine import find_images, make_reel, build_srt_captions
+from media_engine import find_images, make_reel, build_srt_captions, make_thumbnail
 
 st.set_page_config(page_title="ASTRA Creator Studio",page_icon="✦",layout="wide")
 st.markdown("""
@@ -28,7 +28,7 @@ def configured_api_key():
 
 def init():
     defaults={"pipeline":None,"topic":"","topic_reason":"","niche":"Indian mythology","audience":"Indian audience, 35+",
-      "script":"","storyboard":{"scenes":[]},"images":[],"video":None,"sources":[],"research_query":"",
+      "script":"","storyboard":{"scenes":[]},"images":[],"video":None,"thumbnail":None,"sources":[],"research_query":"",
       "commander_approved":False,"api_key":configured_api_key(),"page":"Command Center"}
     for k,v in defaults.items():
         if k not in st.session_state: st.session_state[k]=v
@@ -61,6 +61,8 @@ def make_project_bundle():
     }
     if st.session_state.video:
         files['finished_reel.mp4']=st.session_state.video
+    if st.session_state.thumbnail:
+        files['thumbnail.jpg']=st.session_state.thumbnail
     buffer=io.BytesIO()
     with zipfile.ZipFile(buffer,"w",zipfile.ZIP_DEFLATED) as archive:
         for name,content in files.items():
@@ -251,8 +253,18 @@ elif page=="Video Studio":
                       (st.session_state.pipeline or {}).get("voice",""))
                 st.success("Reel rendered successfully.")
             except Exception as e: st.error(f"Render failed: {e}")
+        st.markdown("### Cover thumbnail")
+        if st.button("Generate vertical cover thumbnail",use_container_width=True):
+            try:
+                st.session_state.thumbnail=make_thumbnail(st.session_state.topic,st.session_state.images[0] if st.session_state.images else None)
+                st.success("Cover thumbnail created.")
+            except Exception as e:
+                st.error(f"Thumbnail generation failed: {e}")
+        if st.session_state.thumbnail:
+            st.image(st.session_state.thumbnail,caption="1080×1920 vertical cover",width=220)
+            st.download_button("Download cover thumbnail (.JPG)",st.session_state.thumbnail,"astra_thumbnail.jpg","image/jpeg",use_container_width=True)
         st.markdown("### Hindi subtitles")
-        srt_data=build_srt_captions(st.session_state.storyboard)
+        srt_data=build_srt_captions(st.session_state.storyboard, script=st.session_state.script)
         st.caption("SRT timing is estimated from narration length; adjust timing in your editor if your final voice pace differs.")
         st.download_button("Download Hindi subtitles (.SRT)",srt_data,"astra_captions_hi.srt","application/x-subrip",use_container_width=True,disabled=not bool(srt_data))
         if st.session_state.video:
