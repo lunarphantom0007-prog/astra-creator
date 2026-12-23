@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from astra_agents import parse_json, normalize_storyboard, run_pipeline
+from astra_agents import parse_json, normalize_storyboard, run_pipeline, choose_topic
 from media_engine import allocate_scene_durations
 from research_engine import parse_google_trends_rss
 
@@ -50,6 +50,22 @@ class StoryboardTests(unittest.TestCase):
     def test_falls_back_to_script_when_scenes_are_invalid(self):
         result = normalize_storyboard({"scenes": [None]}, "Pehla vakya. Doosra vakya.", "History")
         self.assertEqual(len(result["scenes"]), 2)
+
+
+class TopicSelectionTests(unittest.TestCase):
+    @patch("astra_agents.ask", return_value='{"index":1,"reason":"Better fit for mythology viewers."}')
+    def test_selects_only_from_supplied_candidates(self, mocked_ask):
+        ideas = [
+            {"title":"Unrelated market update"},
+            {"title":"A forgotten Mahabharata story"}
+        ]
+        selected = choose_topic("test-key", "Indian mythology", "Indian audience, 35+", ideas)
+        self.assertEqual(selected["title"], "A forgotten Mahabharata story")
+        self.assertIn("Better fit", selected["reason"])
+
+    def test_empty_candidates_raise_clear_error(self):
+        with self.assertRaises(ValueError):
+            choose_topic("test-key", "Indian history", "Indian audience", [])
 
 
 class PipelineTests(unittest.TestCase):
