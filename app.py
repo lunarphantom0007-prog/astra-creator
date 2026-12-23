@@ -20,10 +20,16 @@ div[data-testid="stMetric"]{background:#111a29;border:1px solid #2a3a51;padding:
 </style>
 """,unsafe_allow_html=True)
 
+def configured_api_key():
+    try:
+        return st.secrets.get("GEMINI_API_KEY",os.getenv("GEMINI_API_KEY",""))
+    except Exception:
+        return os.getenv("GEMINI_API_KEY","")
+
 def init():
     defaults={"pipeline":None,"topic":"","niche":"Indian mythology","audience":"Indian audience, 35+",
       "script":"","storyboard":{"scenes":[]},"images":[],"video":None,"sources":[],"research_query":"",
-      "commander_approved":False,"api_key":os.getenv("GEMINI_API_KEY", ""),"page":"Command Center"}
+      "commander_approved":False,"api_key":configured_api_key(),"page":"Command Center"}
     for k,v in defaults.items():
         if k not in st.session_state: st.session_state[k]=v
 init()
@@ -115,7 +121,7 @@ elif page=="Discover Ideas":
     st.markdown('<div class="eyebrow">NOVA SCOUT</div>',unsafe_allow_html=True)
     st.title("Discover story opportunities")
     niche=st.selectbox("Choose a niche",["Indian history","Indian mythology","Facts & mysteries","Business & money","Science & explainers","Biographies & success stories"])
-    audience=st.selectbox("Target audience",["Indian audience, 18–45","Indian audience, 35+","Students & curious learners"])
+    audience=st.selectbox("Target audience",["Indian audience, 18–45","Indian audience, 35+","Students & curious learners"],index=1)
     if st.button("Find topic leads",use_container_width=True):
         with st.spinner("Searching public sources for story leads..."):
             st.session_state.idea_results=trend_ideas(niche,audience)
