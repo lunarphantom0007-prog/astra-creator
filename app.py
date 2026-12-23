@@ -567,12 +567,12 @@ elif page=="System Check":
                 st.success("All offline tests passed.")
             else:
                 st.error("One or more offline tests failed.")
-            st.code((result.stdout+"\\n"+result.stderr)[-14000:])
+            st.code((result.stdout+"\n"+result.stderr)[-14000:])
         except Exception as e:
             st.error("Could not run the offline suite: "+str(e))
     st.markdown("### Sample test data")
     st.caption("Use the synthetic CSV below to test the Social Performance Learning workflow. It is not real creator analytics.")
-    sample_csv="platform,title,date,views,reach,likes,comments,shares,saves,followers gained,average watch time,retention\\nYouTube,Why Nalanda mattered,2026-12-01,12500,9800,920,84,240,315,46,31,68%\\nInstagram,The mystery of Ashoka,2026-12-03,8700,7200,680,52,190,280,31,27,61%\\nFacebook,The lost city story,2026-12-05,22100,18400,1750,210,520,640,118,34,72%\\nYouTube,Ancient India facts,2026-12-07,6400,5300,310,28,65,90,12,19,43%\\n"
+    sample_csv="platform,title,date,views,reach,likes,comments,shares,saves,followers gained,average watch time,retention\nYouTube,Why Nalanda mattered,2026-12-01,12500,9800,920,84,240,315,46,31,68%\nInstagram,The mystery of Ashoka,2026-12-03,8700,7200,680,52,190,280,31,27,61%\nFacebook,The lost city story,2026-12-05,22100,18400,1750,210,520,640,118,34,72%\nYouTube,Ancient India facts,2026-12-07,6400,5300,310,28,65,90,12,19,43%\n"
     st.download_button("Download sample analytics CSV",sample_csv,file_name="astra_social_analytics_demo.csv",mime="text/csv")
     st.markdown("[Full testing and deployment guide](https://github.com/lunarphantom0007-prog/astra-creator/blob/main/TEST_AND_DEPLOY.md)")
 
