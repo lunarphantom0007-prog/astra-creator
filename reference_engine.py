@@ -1,6 +1,9 @@
 """Reference-Reel analysis using Gemini's video understanding input."""
 import base64
 import json
+import os
+import tempfile
+from pathlib import Path
 import requests
 
 MAX_REFERENCE_BYTES = 20 * 1024 * 1024
@@ -62,6 +65,50 @@ Be precise about observable details. If timing cannot be measured, label it appr
     from astra_agents import parse_json
     return parse_json(raw)
 
+
+
+def download_public_reference(url):
+    """Download a publicly accessible video with yt-dlp; never use login cookies or bypass access."""
+    value=str(url or "").strip()
+    if not value.startswith("https://"):
+        raise ValueError("Use a public HTTPS Reel/video URL.")
+    try:
+        import yt_dlp
+    except ImportError as exc:
+        raise RuntimeError("URL analysis needs yt-dlp. Install requirements or upload the video file instead.") from exc
+    with tempfile.TemporaryDirectory() as folder:
+        options={
+          "outtmpl":str(Path(folder)/"reference.%(ext)s"),
+          "format":"best[filesize<20M][ext=mp4]/worst[ext=mp4]/best",
+          "max_filesize":MAX_REFERENCE_BYTES,
+          "noplaylist":True,
+          "quiet":True,
+          "no_warnings":True,
+          "ignoreerrors":False,
+          "retries":1,
+          "socket_timeout":20,
+        }
+        try:
+            with yt_dlp.YoutubeDL(options) as downloader:
+                info=downloader.extract_info(value,download=True)
+                path=Path(downloader.prepare_filename(info))
+            if not path.exists():
+                matches=list(Path(folder).glob("reference.*"))
+                path=matches[0] if matches else None
+            if not path or not path.exists():
+                raise RuntimeError("No downloadable public video stream was found.")
+            data=path.read_bytes()
+            if not data or len(data)>MAX_REFERENCE_BYTES:
+                raise ValueError("Downloaded video is empty or larger than 20 MB. Upload a shorter/compressed clip.")
+            ext=path.suffix.lower()
+            mime={".mp4":"video/mp4",".mov":"video/quicktime",".webm":"video/webm",".mpeg":"video/mpeg"}.get(ext)
+            if not mime:
+                raise ValueError("The downloaded video format is not supported. Upload an MP4 instead.")
+            return data,mime
+        except Exception as exc:
+            if isinstance(exc,(ValueError,RuntimeError)):
+                raise
+            raise RuntimeError("Could not access this public video link. It may require login, be private, or block downloads. Upload the video file instead.") from exc
 
 def reference_style_prompt(blueprint):
     """Compact style brief to inject into the creation pipeline."""
