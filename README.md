@@ -17,7 +17,7 @@ A free-first Hindi short-form content workflow for research, story development, 
 
 ## Free-tier requirements
 
-The app itself is open-source. To run AI agent calls, provide a Google Gemini API key in the sidebar. Google controls free-tier eligibility, rate limits, model availability and quotas. Public search, Wikimedia Commons and gTTS are external services and may be rate-limited or unavailable. There is no promise of unlimited free usage.
+The app itself is open-source. To run AI agent calls, provide a Google Gemini API key in the sidebar. ASTRA defaults to `gemini-3.5-flash-lite` as its free-first model; advanced users can override it with the `ASTRA_GEMINI_MODEL` environment variable. Google controls free-tier eligibility, rate limits, model availability and quotas. Public search, Wikimedia Commons and gTTS are external services and may be rate-limited or unavailable. There is no promise of unlimited free usage.
 
 ## Deploy free on Streamlit Community Cloud
 
