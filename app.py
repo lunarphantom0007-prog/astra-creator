@@ -2,7 +2,7 @@ import streamlit as st
 import json, os, re, io, zipfile
 from urllib.parse import urlparse
 import requests
-from astra_agents import run_pipeline, ROLES, choose_topic, ask
+from astra_agents import run_pipeline, ROLES, choose_topic, ask, configure_ai_team
 from research_engine import search_web, trend_ideas
 from media_engine import find_images, make_reel, build_srt_captions, make_thumbnail, make_voiceover_mp3, audio_duration_seconds, make_original_music_bed
 from production_checks import validate_production
@@ -139,7 +139,20 @@ with st.sidebar:
                 st.caption(ping)
             except Exception as e: st.error(provider+" connection failed: "+str(e))
     st.markdown("[Get "+provider+" API key]("+provider_config["key_url"]+")")
-    st.caption("ASTRA routes text-generation stages through the selected provider. API charges, free tiers, quotas and model availability are controlled by each provider. Reference video analysis currently still requires Gemini.")
+    team_mode=st.toggle("Run Multi-AI Council (up to 3 models in parallel)",value=st.session_state.get("team_mode",False),key="team_mode")
+    team_keys={provider:key} if key else {}
+    if team_mode:
+        with st.expander("Connect other AI teammates",expanded=True):
+            st.caption("Add keys for other providers. ASTRA asks up to three connected providers in parallel for each creative/review stage. JSON formatting tasks use the selected primary model.")
+            for team_provider,team_config in PROVIDERS.items():
+                if team_provider==provider: continue
+                team_value=st.text_input(team_provider+" key",type="password",
+                    value=st.session_state.get("api_key_"+team_provider) or configured_api_key(team_provider),
+                    key="team_key_"+team_provider)
+                if team_value: team_keys[team_provider]=team_value
+                st.caption(team_provider+" · "+team_config["default_model"])
+    configure_ai_team(team_keys,team_mode)
+    st.caption("AI Council respects each provider's quotas, rate limits and billing. It cannot remove or bypass them. Reference video analysis currently still requires Gemini.")
     st.divider()
     st.markdown('<span class="eyebrow">SYSTEM MODE</span>',unsafe_allow_html=True)
     st.caption("Research → Create → Review → Export")
