@@ -2,6 +2,7 @@ import unittest
 
 from astra_agents import parse_json, normalize_storyboard
 from media_engine import allocate_scene_durations
+from research_engine import parse_google_trends_rss
 
 
 class ParseJsonTests(unittest.TestCase):
@@ -36,6 +37,26 @@ class StoryboardTests(unittest.TestCase):
     def test_falls_back_to_script_when_scenes_are_invalid(self):
         result = normalize_storyboard({"scenes": [None]}, "Pehla vakya. Doosra vakya.", "History")
         self.assertEqual(len(result["scenes"]), 2)
+
+
+class GoogleTrendsTests(unittest.TestCase):
+    def test_parses_india_trend_and_traffic_bucket(self):
+        xml = """<rss xmlns:ht="https://trends.google.com/trending/rss"><channel>
+          <item><title>Indian history</title><ht:approx_traffic>500+</ht:approx_traffic>
+          <pubDate>Tue, 23 Dec 2026 10:00:00 GMT</pubDate>
+          <ht:news_item><ht:news_item_title>History feature</ht:news_item_title>
+          <ht:news_item_url>https://example.com/story</ht:news_item_url>
+          <ht:news_item_source>Example</ht:news_item_source></ht:news_item></item>
+        </channel></rss>"""
+        result = parse_google_trends_rss(xml)
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["title"], "Indian history")
+        self.assertEqual(result[0]["traffic"], "500+")
+        self.assertEqual(result[0]["href"], "https://example.com/story")
+        self.assertIn("not an exact search count", result[0]["body"])
+
+    def test_invalid_feed_returns_empty_list(self):
+        self.assertEqual(parse_google_trends_rss("not xml"), [])
 
 
 class SceneTimingTests(unittest.TestCase):
