@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from astra_agents import parse_json, normalize_storyboard, run_pipeline, choose_topic
-from media_engine import allocate_scene_durations, build_srt_captions, ken_burns_scale
+from media_engine import allocate_scene_durations, build_srt_captions, ken_burns_scale, make_thumbnail
 from research_engine import parse_google_trends_rss
 
 
@@ -138,6 +138,11 @@ class SceneTimingTests(unittest.TestCase):
         self.assertGreater(ken_burns_scale(2, 4), 1.0)
         self.assertAlmostEqual(ken_burns_scale(4, 4), 1.045)
         self.assertAlmostEqual(ken_burns_scale(8, 4), 1.045)
+
+    def test_thumbnail_is_a_valid_jpeg(self):
+        image = make_thumbnail("भारत की अनसुनी कहानी")
+        self.assertTrue(image.startswith(b"\\xff\\xd8"))
+        self.assertGreater(len(image), 10000)
 
 
 if __name__ == "__main__":
