@@ -172,7 +172,8 @@ if page=="Command Center":
             st.success("Pipeline data available")
             st.write("**Topic:**",st.session_state.topic)
             if st.session_state.get("topic_reason"): st.caption("Auto-selection: "+st.session_state.topic_reason)
-            st.write("**COMMANDER:**","Reviewed" if st.session_state.commander_approved else "Awaiting approval")
+            approval_now=bool(st.session_state.commander_approved and st.session_state.get("commander_approved_script")==st.session_state.script)
+            st.write("**COMMANDER:**","Approved for current script" if approval_now else "Approval needed / expired")
             st.write("**Video:**","Ready" if st.session_state.video else "Not assembled")
             if st.session_state.video:
                 st.video(st.session_state.video)
@@ -290,7 +291,7 @@ elif page=="Video Studio":
                         st.caption("Selected: "+st.session_state.images[i]["title"]+" · "+st.session_state.images[i]["license"])
         st.markdown("### COMMANDER gate")
         approval_current=bool(st.session_state.commander_approved and st.session_state.get("commander_approved_script")==st.session_state.script)
-        st.write("Approval:", "Granted for current script" if approval_current else ("Expired — script changed; review and approve again" if st.session_state.commander_approved else "Not yet granted"))
+        st.write("Approval:", "Granted for current script" if approval_current else ("Expired — script changed; uncheck and recheck approval in QA tab" if st.session_state.commander_approved else "Not yet granted"))
         if st.button("Build MP4 reel",disabled=not approval_current,use_container_width=True):
             try:
                 with st.spinner("Creating Hindi narration and rendering 1080×1920 MP4..."):
