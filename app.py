@@ -77,17 +77,18 @@ def make_project_bundle():
             try:
                 parsed=urlparse(asset["url"])
                 if parsed.scheme!="https" or not (parsed.hostname=="upload.wikimedia.org" or parsed.hostname.endswith(".wikimedia.org")): continue
-                response=requests.get(asset["url"],timeout=12,stream=True)
-                response.raise_for_status()
-                if not response.headers.get("Content-Type","").lower().startswith("image/"): continue
-                chunks=[]; size=0
-                for chunk in response.iter_content(65536):
-                    size+=len(chunk)
-                    if size>8*1024*1024: break
-                    chunks.append(chunk)
-                response.close()
-                if size<=8*1024*1024 and chunks:
-                    archive.writestr("scene_visuals/scene_{:02d}.jpg".format(index),b"".join(chunks))
+                with requests.get(asset["url"],timeout=12,stream=True) as response:
+                    response.raise_for_status()
+                    mime=response.headers.get("Content-Type","").lower().split(";")[0]
+                    if not mime.startswith("image/"): continue
+                    extension={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"}.get(mime,"img")
+                    chunks=[]; size=0
+                    for chunk in response.iter_content(65536):
+                        size+=len(chunk)
+                        if size>8*1024*1024: break
+                        chunks.append(chunk)
+                    if size<=8*1024*1024 and chunks:
+                        archive.writestr("scene_visuals/scene_{:02d}.{}".format(index,extension),b"".join(chunks))
             except Exception:
                 continue
     return buffer.getvalue()
