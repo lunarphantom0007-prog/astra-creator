@@ -30,6 +30,8 @@ def _number(value):
 def summarize_analytics_csv(content, max_rows=500):
     """Parse common Instagram/Facebook/YouTube export columns; ignore unrelated fields."""
     if isinstance(content, bytes):
+        if len(content) > 5 * 1024 * 1024:
+            raise ValueError("CSV is too large. Please keep uploads under 5 MB.")
         content = content.decode("utf-8-sig", errors="replace")
     if not str(content).strip():
         raise ValueError("Upload a non-empty CSV export.")
