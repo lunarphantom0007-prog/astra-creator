@@ -4,7 +4,7 @@ from urllib.parse import urlparse
 import requests
 from astra_agents import run_pipeline, ROLES, choose_topic
 from research_engine import search_web, trend_ideas
-from media_engine import find_images, make_reel, build_srt_captions, make_thumbnail
+from media_engine import find_images, make_reel, build_srt_captions, make_thumbnail, make_voiceover_mp3, audio_duration_seconds
 from production_checks import validate_production
 
 st.set_page_config(page_title="ASTRA Creator Studio",page_icon="✦",layout="wide")
@@ -31,7 +31,7 @@ def configured_api_key():
 
 def init():
     defaults={"pipeline":None,"topic":"","topic_reason":"","niche":"Indian mythology","audience":"Indian audience, 35+",
-      "script":"","production_pack":None,"storyboard":{"scenes":[]},"images":[],"video":None,"thumbnail":None,"sources":[],"research_query":"",
+      "script":"","voiceover_audio":None,"voiceover_duration":None,"production_pack":None,"storyboard":{"scenes":[]},"images":[],"video":None,"thumbnail":None,"sources":[],"research_query":"",
       "commander_approved":False,"commander_checkbox":False,"commander_approved_script":"","api_key":configured_api_key(),"page":"Command Center"}
     for k,v in defaults.items():
         if k not in st.session_state: st.session_state[k]=v
@@ -68,6 +68,8 @@ def make_project_bundle():
         for asset in st.session_state.images if asset
       )
     }
+    if st.session_state.voiceover_audio:
+        files["hindi_voiceover.mp3"]=st.session_state.voiceover_audio
     if st.session_state.video:
         files['finished_reel.mp4']=st.session_state.video
     if st.session_state.thumbnail:
@@ -156,6 +158,8 @@ if page=="Command Center":
                         st.session_state.commander_checkbox=False
                         st.session_state.commander_approved_script=""
                         st.session_state.video=None
+                        st.session_state.voiceover_audio=None
+                        st.session_state.voiceover_duration=None
                         st.session_state.production_pack=None
                         st.session_state.thumbnail=None
                         st.session_state.images_by_scene={}
@@ -219,7 +223,7 @@ elif page=="Production Pipeline":
                       st.session_state.audience,getattr(st.session_state,"duration",75),sources)
                     st.session_state.pipeline=result; st.session_state.sources=sources
                     st.session_state.script=result["script"]; st.session_state.video_script_edit=result["script"]; st.session_state.storyboard=result["storyboard"]
-                    st.session_state.commander_approved=False; st.session_state.commander_checkbox=False; st.session_state.commander_approved_script=""; st.session_state.video=None; st.session_state.production_pack=None; st.session_state.thumbnail=None
+                    st.session_state.commander_approved=False; st.session_state.commander_checkbox=False; st.session_state.commander_approved_script=""; st.session_state.video=None; st.session_state.voiceover_audio=None; st.session_state.voiceover_duration=None; st.session_state.production_pack=None; st.session_state.thumbnail=None
                     st.session_state.images=[]; st.session_state.images_by_scene={}
                 st.success("Agent workflow completed. Review each stage below.")
             except Exception as e: st.error(str(e))
@@ -234,7 +238,8 @@ elif page=="Production Pipeline":
         with tabs[2]:
             previous_script=st.session_state.script
             st.session_state.script=st.text_area("Edit final narration",st.session_state.script,height=360)
-            if st.session_state.script != previous_script: st.session_state.video=None
+            if st.session_state.script != previous_script:
+                st.session_state.video=None; st.session_state.voiceover_audio=None; st.session_state.voiceover_duration=None
             # Keep the Video Studio editor synchronized when the user switches pages.
             st.session_state.video_script_edit=st.session_state.script
             st.caption("Edits here are used by the Video Studio.")
@@ -271,7 +276,7 @@ elif page=="Video Studio":
         edited_video_script=st.session_state.get("video_script_edit",st.session_state.script)
         if edited_video_script != st.session_state.script:
             st.session_state.script=edited_video_script
-            st.session_state.video=None
+            st.session_state.video=None; st.session_state.voiceover_audio=None; st.session_state.voiceover_duration=None
         scenes=st.session_state.storyboard.get("scenes",[])
         if scenes:
             st.markdown("### Scene visuals")
@@ -296,9 +301,12 @@ elif page=="Video Studio":
         if st.button("Build MP4 reel",disabled=not approval_current,use_container_width=True):
             try:
                 with st.spinner("Creating Hindi narration and rendering 1080×1920 MP4..."):
+                    if not st.session_state.voiceover_audio:
+                        st.session_state.voiceover_audio=make_voiceover_mp3(st.session_state.script)
+                        st.session_state.voiceover_duration=audio_duration_seconds(st.session_state.voiceover_audio)
                     st.session_state.video=make_reel(st.session_state.script,st.session_state.topic,
                       st.session_state.storyboard,st.session_state.images,
-                      (st.session_state.pipeline or {}).get("voice",""))
+                      (st.session_state.pipeline or {}).get("voice",""),voiceover_audio=st.session_state.voiceover_audio)
                 st.success("Reel rendered successfully.")
             except Exception as e: st.error(f"Render failed: {e}")
         st.markdown("### Cover thumbnail")
@@ -311,9 +319,20 @@ elif page=="Video Studio":
         if st.session_state.thumbnail:
             st.image(st.session_state.thumbnail,caption="1080×1920 vertical cover",width=220)
             st.download_button("Download cover thumbnail (.JPG)",st.session_state.thumbnail,"astra_thumbnail.jpg","image/jpeg",use_container_width=True)
+        st.markdown("### Hindi voiceover")
+        if st.button("Generate / refresh Hindi voiceover MP3",use_container_width=True):
+            try:
+                with st.spinner("Generating Hindi narration audio..."):
+                    st.session_state.voiceover_audio=make_voiceover_mp3(st.session_state.script)
+                    st.session_state.voiceover_duration=audio_duration_seconds(st.session_state.voiceover_audio)
+                st.success("Hindi voiceover is ready.")
+            except Exception as e: st.error("Voiceover generation failed: "+str(e))
+        if st.session_state.voiceover_audio:
+            st.caption("Audio duration: {:.2f} seconds".format(st.session_state.voiceover_duration or 0))
+            st.download_button("Download Hindi voiceover (.MP3)",st.session_state.voiceover_audio,"astra_voiceover_hi.mp3","audio/mpeg",use_container_width=True)
         st.markdown("### Hindi subtitles")
-        srt_data=build_srt_captions(st.session_state.storyboard, script=st.session_state.script)
-        st.caption("SRT timing is estimated from narration length; adjust timing in your editor if your final voice pace differs.")
+        srt_data=build_srt_captions(st.session_state.storyboard, script=st.session_state.script, total_duration=st.session_state.get("voiceover_duration"))
+        st.caption("Subtitle timing is aligned to the generated MP3 duration when available; sentence timing is still estimated.")
         st.download_button("Download Hindi subtitles (.SRT)",srt_data,"astra_captions_hi.srt","application/x-subrip",use_container_width=True,disabled=not bool(srt_data))
         if st.session_state.video:
             st.video(st.session_state.video)
