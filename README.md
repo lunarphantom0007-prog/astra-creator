@@ -13,6 +13,7 @@ A free-first Hindi short-form content workflow for research, story development, 
 - Hindi gTTS voiceover and 1080×1920 MP4 export.
 - Platform captions, hashtags and analytics measurement plan.
 - Downloadable ZIP production pack with script, storyboard, research, QA, captions and sources.
+- Downloadable ZIP production pack with script, storyboard, research, QA, captions and sources.
 
 ## Free-tier requirements
 
