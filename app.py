@@ -30,7 +30,7 @@ def configured_api_key():
 def init():
     defaults={"pipeline":None,"topic":"","topic_reason":"","niche":"Indian mythology","audience":"Indian audience, 35+",
       "script":"","storyboard":{"scenes":[]},"images":[],"video":None,"thumbnail":None,"sources":[],"research_query":"",
-      "commander_approved":False,"api_key":configured_api_key(),"page":"Command Center"}
+      "commander_approved":False,"commander_approved_script":"","api_key":configured_api_key(),"page":"Command Center"}
     for k,v in defaults.items():
         if k not in st.session_state: st.session_state[k]=v
 init()
@@ -55,7 +55,7 @@ def make_project_bundle():
       "publishing_captions.txt":p.get("launch",""),
       "analytics_plan.txt":p.get("analytics",""),
       "sources.txt":"\n".join(f"{s.get('title','Source')} - {s.get('href','')}" for s in st.session_state.sources),
-      "pre_export_checks.txt":"\n".join("[{}] {}: {}".format(item["level"].upper(),item["name"],item["detail"]) for item in validate_production(st.session_state.script, st.session_state.storyboard, st.session_state.images, st.session_state.sources, st.session_state.commander_approved, st.session_state.video)),
+      "pre_export_checks.txt":"\n".join("[{}] {}: {}".format(item["level"].upper(),item["name"],item["detail"]) for item in validate_production(st.session_state.script, st.session_state.storyboard, st.session_state.images, st.session_state.sources, st.session_state.commander_approved, st.session_state.video, st.session_state.get("commander_approved_script"))),
       "image_credits.txt":"\n".join(
         f"{asset.get('title','Image')} | Creator: {asset.get('artist') or 'See source page'} | License: {asset.get('license','Check source page')} | {asset.get('page','')}"
         for asset in st.session_state.images if asset
@@ -126,6 +126,7 @@ if page=="Command Center":
                         st.session_state.video_script_edit=result["script"]
                         st.session_state.storyboard=result["storyboard"]
                         st.session_state.commander_approved=False
+                        st.session_state.commander_approved_script=""
                         st.session_state.video=None
                         st.session_state.thumbnail=None
                         st.session_state.images_by_scene={}
@@ -188,7 +189,7 @@ elif page=="Production Pipeline":
                       st.session_state.audience,getattr(st.session_state,"duration",75),sources)
                     st.session_state.pipeline=result; st.session_state.sources=sources
                     st.session_state.script=result["script"]; st.session_state.video_script_edit=result["script"]; st.session_state.storyboard=result["storyboard"]
-                    st.session_state.commander_approved=False; st.session_state.video=None; st.session_state.thumbnail=None
+                    st.session_state.commander_approved=False; st.session_state.commander_approved_script=""; st.session_state.video=None; st.session_state.thumbnail=None
                     st.session_state.images=[]; st.session_state.images_by_scene={}
                 st.success("Agent workflow completed. Review each stage below.")
             except Exception as e: st.error(str(e))
@@ -201,7 +202,9 @@ elif page=="Production Pipeline":
                 st.markdown(f"- [{s['title']}]({s['href']})")
         with tabs[1]: st.markdown("#### ECHO WATCH"); st.markdown(p["audience"]); st.divider(); st.markdown("#### PULSE STRATEGIST"); st.markdown(p["strategy"])
         with tabs[2]:
+            previous_script=st.session_state.script
             st.session_state.script=st.text_area("Edit final narration",st.session_state.script,height=360)
+            if st.session_state.script != previous_script: st.session_state.video=None
             # Keep the Video Studio editor synchronized when the user switches pages.
             st.session_state.video_script_edit=st.session_state.script
             st.caption("Edits here are used by the Video Studio.")
@@ -217,6 +220,8 @@ elif page=="Production Pipeline":
             st.markdown("#### SENTINEL QA"); st.markdown(p["qa"]); st.divider()
             st.markdown("#### COMMANDER decision"); st.markdown(p["commander"])
             st.session_state.commander_approved=st.checkbox("I reviewed the script and COMMANDER report; approve video assembly.",value=st.session_state.commander_approved)
+            if st.session_state.commander_approved:
+                st.session_state.commander_approved_script=st.session_state.script
             st.divider(); st.markdown("#### Deterministic pre-export checks")
             checks=validate_production(st.session_state.script,st.session_state.storyboard,st.session_state.images,st.session_state.sources,st.session_state.commander_approved,st.session_state.video)
             passed=sum(item["level"]=="pass" for item in checks); warnings=sum(item["level"]=="warning" for item in checks); errors=sum(item["level"]=="error" for item in checks)
@@ -235,7 +240,10 @@ elif page=="Video Studio":
     if not st.session_state.script: st.warning("Run the Production Pipeline first.")
     else:
         st.text_area("Narration used for video",key="video_script_edit",value=st.session_state.script,height=220)
-        st.session_state.script=st.session_state.get("video_script_edit",st.session_state.script)
+        edited_video_script=st.session_state.get("video_script_edit",st.session_state.script)
+        if edited_video_script != st.session_state.script:
+            st.session_state.script=edited_video_script
+            st.session_state.video=None
         scenes=st.session_state.storyboard.get("scenes",[])
         if scenes:
             st.markdown("### Scene visuals")
@@ -255,8 +263,9 @@ elif page=="Video Studio":
                     if st.session_state.images and len(st.session_state.images)>i and st.session_state.images[i]:
                         st.caption("Selected: "+st.session_state.images[i]["title"]+" · "+st.session_state.images[i]["license"])
         st.markdown("### COMMANDER gate")
-        st.write("Approval:", "Granted" if st.session_state.commander_approved else "Not yet granted")
-        if st.button("Build MP4 reel",disabled=not st.session_state.commander_approved,use_container_width=True):
+        approval_current=bool(st.session_state.commander_approved and st.session_state.get("commander_approved_script")==st.session_state.script)
+        st.write("Approval:", "Granted for current script" if approval_current else ("Expired — script changed; review and approve again" if st.session_state.commander_approved else "Not yet granted"))
+        if st.button("Build MP4 reel",disabled=not approval_current,use_container_width=True):
             try:
                 with st.spinner("Creating Hindi narration and rendering 1080×1920 MP4..."):
                     st.session_state.video=make_reel(st.session_state.script,st.session_state.topic,
